@@ -706,12 +706,15 @@ const READ_ONLY = {
 // - The path is checked by pageUrlFor: one slash first, printable ASCII, no backslash, query or fragment, and
 //   the URL parser must give back the same path unchanged under the origin https://turva.dev. A path with a
 //   scheme, userinfo or another host cannot start with a single slash, so it never gets that far.
-// - A redirect is not followed. The site's redirects are all 301 answers with an absolute https://turva.dev
-//   Location (trailing slash, letter case, retired paths), so the tool names the target path and the caller
-//   asks again, which keeps one call to one subrequest.
+// - A redirect is not followed. The site's page redirects (trailing slash, letter case, retired paths) are 301
+//   answers with an absolute https://turva.dev Location, so the tool names the target path and the caller asks
+//   again, which keeps one call to one subrequest. Not every redirect stays on turva.dev: host-meta, webfinger
+//   and nodeinfo answer 301 to social.turva.dev, and a target on another origin, or one pageUrlFor refuses, is
+//   reported as a redirect this tool does not follow, without naming it.
 // - The body is read with a cap of PAGE_BODY_MAX_BYTES and a response above it is refused, not cut, because a
 //   cut page would pass for the whole page.
-// The site Worker rate-limits by CF-Connecting-IP. Every get_page call carries the same constant address from
+// The site Worker rate-limits by CF-Connecting-IP. Every get_page call whose path pageUrlFor accepts reaches the
+// site and carries the same constant address from
 // the documentation range of RFC 3849, so all calls share one bucket there and no visitor's address leaves
 // this Worker. The price is that a burst of get_page calls from anyone can spend that bucket and get a 429 for
 // the next ones, which the tool reports as an error with its status. If the runtime replaces or drops the
