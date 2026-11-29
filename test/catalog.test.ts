@@ -325,6 +325,6 @@ test("M13: the audit service states the two-target limit and the terms and priva
     const text = section.join("\n");
     assert.match(text, /The terms apply to engagements started on or after the Terms date below/);
     assert.match(text, /\*\*Terms last updated:\*\* 2026-11-21/);
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-11-21/);
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-11-29/);
   }
 });

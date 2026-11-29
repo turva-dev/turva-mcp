@@ -166,7 +166,7 @@ export const SERVICES = {
   // Added 2026-11-21 (Tek-886, Glama TDQS completeness): the contract terms and the sample report were only linked, so a
   // question about a clause or about what a report holds ended in a dead end. contract_terms mirrors every paragraph of the
   // ### subsections under ## Engagement terms of the /legal twin in worker.ts, byte for byte, and sample_report names the
-  // sections and the example findings of the /samples/audit-report twin. tools/verify.mjs reads both pages and fails the run
+  // sections and the example findings of the /samples/audit-report twin. turva-worker/tools/verify.mts reads both pages and fails the run
   // when a string here no longer occurs in them or a subsection has no key, so a change to either page fails the gate.
   contract_terms: {
     url: "https://turva.dev/legal",
@@ -216,7 +216,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-21",
+      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-29",
     ],
   },
   sample_report: {
@@ -387,7 +387,7 @@ export const CONTACT = {
   // Added 2026-11-21 (Tek-886): the privacy sections of the /legal twin in worker.ts, byte for byte except that a markdown
   // link [text](url) is reduced to text. Every section under ## Privacy is here (Tek-908): the two sections AI tools in
   // security work and Where the work runs were left out until then and a not_included field said so. This file is ASCII, so a
-  // character outside ASCII is written as an escape sequence. tools/verify.mjs fails the run when a string here no longer
+  // character outside ASCII is written as an escape sequence. turva-worker/tools/verify.mts fails the run when a string here no longer
   // occurs in the page, and when a section of the page has no key here.
   privacy: {
     url: "https://turva.dev/legal",
@@ -406,7 +406,7 @@ export const CONTACT = {
       "When turva.dev analyzes a traffic spike, it reads the addresses behind it from Cloudflare's analytics. On the Pro plan this site uses, Cloudflare's security analytics documentation gives up to 31 days of both security analytics and security events. The site's rate limits count requests per IP address inside Cloudflare, and turva.dev does not store those counts. The analysis it saves keeps the network operator and the request counts without the addresses.",
       "Analyses saved before 25 September 2026 also held addresses. Those addresses were removed on 25 September 2026. A private version-history copy of those earlier versions lasts as long as the backups: it is removed when the backup rotation described below replaces the corresponding backup, within 16 weeks at most.",
       "Cloudflare's own processing follows its privacy policy.",
-      "The llms.txt validator fetches two documents from the site you name, with new requests that do not pass on the headers of your request. Cloudflare's HTTP headers documentation says that when that site is not hosted on Cloudflare, the Worker controls the CF-Connecting-IP and X-Real-IP headers, and the validator sets both to the fixed address 2a06:98c0:3600::103, which that documentation names for a Worker's requests to another Cloudflare zone. On 22 October 2026 turva.dev measured the two requests the validator made to one test site outside Cloudflare, one for /llms.txt and one for the home page, as the test site recorded them. Both carried the fixed address in CF-Connecting-IP. Neither carried X-Real-IP or X-Forwarded-For, although the validator sets X-Real-IP, and no header held the IP address of the person who ran the test. The connection came from a Cloudflare address.",
+      "The llms.txt validator fetches up to two documents from the site you name, with new requests that do not pass on the headers of your request. Cloudflare's HTTP headers documentation says that when that site is not hosted on Cloudflare, the Worker controls the CF-Connecting-IP and X-Real-IP headers, and the validator sets both to the fixed address 2a06:98c0:3600::103, which that documentation names for a Worker's requests to another Cloudflare zone. On 22 October 2026 turva.dev measured the two requests the validator made to one test site outside Cloudflare, one for /llms.txt and one for the home page, as the test site recorded them. Both carried the fixed address in CF-Connecting-IP. Neither carried X-Real-IP or X-Forwarded-For, although the validator sets X-Real-IP, and no header held the IP address of the person who ran the test. The connection came from a Cloudflare address. When the site you name is turva.dev itself, the validator reads its pages inside the process and does not fetch them over the network. A network error on the first request ends the run before the second.",
     ],
     international_transfers: [
       "Cloudflare, Inc. in the United States is certified under the EU-U.S. Data Privacy Framework, and its data processing addendum also includes the EU standard contractual clauses.",
@@ -478,7 +478,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-21",
+      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-29",
     ],
   },
 } as const;
@@ -557,7 +557,7 @@ const servicesOutput = z.strictObject({
     url: z.string().describe("The published sample audit report."),
     title: z.string().describe("The title of the sample report."),
     fictional: z.boolean().describe("Whether the sample is invented. True means the company and every reading in it are fictional."),
-    sections: z.array(z.string().describe("The heading of one section.")).describe("Every section heading of the sample report, in order."),
+    sections: z.array(z.string().describe("The heading of one section.")).describe("Every H2 section heading of the sample report, in order."),
     example_findings: z.array(z.string().describe("The heading of one finding, numbered F1 onward.")).describe("The headings of the example findings in the sample report, in order."),
   }).describe("The published sample audit report, a fictional worked example of the deliverable, with its sections and its example findings."),
 });
@@ -668,7 +668,7 @@ const pageIndexOutput = z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
       path: z.string().describe("The path of the page on turva.dev. Pass it to get_page as it stands. It ends in .md for a page and is served as text/markdown."),
-      title: z.string().describe("The title of the page as the index words it, at most 200 characters."),
+      title: z.string().describe("The title of the page as the index words it, at most 200 characters, or the page path when the title is empty."),
     })).describe("The pages of the section, in the order of the index."),
   })).describe("The sections of the index in its order. A section with no listed page is left out."),
 });
@@ -713,8 +713,8 @@ const READ_ONLY = {
 //   reported as a redirect this tool does not follow, without naming it.
 // - The body is read with a cap of PAGE_BODY_MAX_BYTES and a response above it is refused, not cut, because a
 //   cut page would pass for the whole page.
-// The site Worker rate-limits by CF-Connecting-IP. Every get_page call whose path pageUrlFor accepts reaches the
-// site and carries the same constant address from
+// The site Worker rate-limits by CF-Connecting-IP. Every get_page call whose path pageUrlFor accepts, on a deployment
+// that has the SITE binding, reaches the site and carries the same constant address from
 // the documentation range of RFC 3849, so all calls share one bucket there and no visitor's address leaves
 // this Worker. The price is that a burst of get_page calls from anyone can spend that bucket and get a 429 for
 // the next ones, which the tool reports as an error with its status. If the runtime replaces or drops the
@@ -955,7 +955,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.4",
+  version: "1.15.5",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

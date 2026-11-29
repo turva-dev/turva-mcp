@@ -61,7 +61,7 @@ Here `client` is your connected MCP client. The same JSON is also in `result.con
 
 The full response also includes the other contact channels, the steps for starting an engagement and an `operator` object that says who runs turva.dev.
 
-Without an SDK, a request on the current protocol lane needs five things beside the JSON-RPC body:
+Without an SDK, a request on the current protocol lane needs four headers and one `_meta` object, which sits in `params` of the JSON-RPC body:
 
 - The `Content-Type: application/json` header.
 - The `MCP-Protocol-Version` header.
@@ -140,7 +140,7 @@ On the current lane every request must carry `MCP-Protocol-Version` and `Mcp-Met
 
 On the legacy lane, and with an unknown protocol version, the Worker's own validation answers first. A request whose `params` object fails those checks, or with an unknown tool name, receives that `-32602` or tool error, not the header error. A request without `"jsonrpc": "2.0"`, or with an id that is not a string or a safe integer, skips the Worker's own validation. It is answered with `400` and error `-32600`, and on the legacy lane that answer repeats the id as the SDK parsed it. Any other unexpected argument is checked after the headers, and the SDK answers it with a tool error.
 
-A JSON-RPC notification is passed to the SDK without this header check. The exception is a notification whose `params` are nested more than 64 levels deep, which the Worker answers with `400` and error `-32600` before the SDK sees it. The same limit applies to any request whose id is not a string or a safe integer. For a request with a well-formed JSON-RPC envelope on the current lane, the Worker runs the header classifier of `@modelcontextprotocol/server`, `classifyInboundRequest`, and then the `Mcp-Method` and `Mcp-Name` check itself, before its own validation of the request. The SDK therefore sees only requests that no Worker check has answered.
+A JSON-RPC notification is passed to the SDK without this header check. The exception is a notification whose `params` are nested more than 64 levels deep, which the Worker answers with `400` and error `-32600` before the SDK sees it. The same limit applies to any request whose id is not a string or a safe integer. For a request with a well-formed JSON-RPC envelope on the current lane, the Worker rejects three kinds of request itself: invalid params, an unknown tool name and an argument key it refuses. Before it sends one of those answers it runs the header classifier of `@modelcontextprotocol/server`, `classifyInboundRequest`, and then the `Mcp-Method` and `Mcp-Name` check itself, so a header error wins over them. Every other request goes to the SDK, which makes the equivalent header check itself.
 
 On the current lane nothing checks `Accept`, while the legacy lane answers `406` unless `Accept` lists both `application/json` and `text/event-stream`. The legacy `406` is the SDK's answer, so it comes after every refusal the Worker makes itself. A JSON-RPC batch receives `400` and error `-32600`, and a request that fails the Worker's own validation or the `-32020` check above gets that answer instead. A notification with no usable `Accept` header receives the `406`.
 
@@ -150,7 +150,7 @@ The discovery documents and the data of the five tools that return fixed data ar
 
 ## Dependencies
 
-The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of `agents` 0.33.0. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
+The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of `agents` 0.34.0. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
 
 ## Security and operating limits
 

@@ -113,7 +113,7 @@ test("P2: subscriptions/listen acknowledges no tools filter, because none can fi
     { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "subscriptions/listen" },
   );
   assert.equal(r.status, 200);
-  // The stream closes itself right after the acknowledgement (see P14), so that first event is the whole answer.
+  // The stream closes itself right after the acknowledgement (see P14), so that first event is only the acknowledgement and the completion follows in a second frame.
   const reader = r.body!.getReader();
   const { value } = await reader.read();
   await reader.cancel();
@@ -1094,9 +1094,9 @@ test("P24c: the same depth limit covers a body without an id: a clean 400, no in
     assert.equal(Object.hasOwn(JSON.parse(modernText) as object, "id"), false, "2026-07-28 lane: no id member");
     assert.equal((JSON.parse(modernText) as Rpc).error?.code, -32600, "2026-07-28 lane");
     assert.doesNotMatch(modernText, /RangeError|call stack|Parse error/, "2026-07-28 lane");
-    // Exactly 64 levels deep without an id behaves as before: a notification is accepted.
+    // 62 nested objects under params make the deepest object level 63, inside the limit of 64: a notification without an id is accepted.
     const ok = await post(`{"jsonrpc":"2.0","method":"notifications/initialized","params":{"x":${nestedObjects(62)}}}`);
-    assert.equal(ok.status, 202, "64 levels deep, no id: accepted as before");
+    assert.equal(ok.status, 202, "62 nested objects, depth 63, no id: accepted as before");
     await ok.text();
     const plain = await post({ jsonrpc: "2.0", method: "notifications/initialized" });
     assert.equal(plain.status, 202, "an ordinary notification keeps its answer");
@@ -1174,7 +1174,7 @@ test("P26: the Origin and the initialize issue path are echoed only up to a limi
 });
 
 // Deployment and repository hygiene: these read files and assert what they must keep saying.
-test("P27: deployment and repository hygiene: no preview URLs, a named rate-limit binding, a bounded CI job, no credential files committed", () => {
+test("P27: deployment and repository hygiene: no preview URLs, a named rate-limit binding, a bounded CI job, credential file patterns in .gitignore", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const conf = read("../wrangler.jsonc");
   assert.match(conf, /^\s*"workers_dev":\s*false,/m, "workers_dev stays off");
@@ -1587,7 +1587,7 @@ test("P36: get_page answers a status that is not 2xx, a redirect, a wrong type, 
     const { site } = mockSite(() => markdownAnswer("# Not found\n", "text/markdown", status));
     assert.match(await errorText({ SITE: site }), new RegExp("answered " + status + " for /guides/llms-txt"), String(status));
   }
-  // The site's redirects are absolute https://turva.dev addresses. The tool names the path and does not follow it.
+  // The site's page redirects are absolute https://turva.dev addresses, except host-meta, webfinger and nodeinfo, which answer 301 to social.turva.dev. The tool names the path and does not follow it.
   const moved = mockSite(() => new Response(null, { status: 301, headers: { Location: "https://turva.dev/guides/llms-txt" } }));
   const movedText = await errorText({ SITE: moved.site }, "/Guides/llms-txt");
   assert.match(movedText, /answered 301 for \/Guides\/llms-txt: the page is at \/guides\/llms-txt\. Call get_page again/);
