@@ -270,7 +270,7 @@ export const AGENT_READINESS = {
     {
       provider: "isitagentready.com",
       result: "100/100, Level 5 (Agent-Native)",
-      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score.",
+      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score. The page also shows several checks across two other categories as optional rows that stay out of the score. In the recorded reading every check of the page's default run passes, optional rows and commerce included.",
       categories: {
         discoverability: "100/100",
         content: "100/100",
@@ -955,7 +955,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.6",
+  version: "1.15.7",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
