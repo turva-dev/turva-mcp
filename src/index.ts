@@ -902,6 +902,27 @@ const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").t
 // Parses the text of llms.txt: a level 2 heading opens a section, and a list item that starts with a markdown link
 // is a page. Every other line is ignored, including the blockquote, the plain "Label: address" lines of the endpoint
 // section and level 1 and level 3 headings. A page that is linked twice is listed once, under its first section.
+// K31 without the regular expression it used to be read with, /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/: a list line
+// whose link title nests brackets. Four unbounded .* made that pattern polynomial on a long llms.txt line (CodeQL
+// js/polynomial-redos, code scanning alert 2), so the part after the opening bracket is read with index scans. The old
+// '.' never crossed a line terminator, so a line that still holds one (split() leaves a bare CR, U+2028 and U+2029)
+// does not match, as before.
+export function isNestedBracketLinkLine(line: string): boolean {
+  const head = /^[ \t]*[-*+][ \t]+\[/.exec(line);
+  if (head === null) return false;
+  const rest = line.slice(head[0].length);
+  for (let i = 0; i < rest.length; i += 1) {
+    const c = rest.charCodeAt(i);
+    if (c === 0x0a || c === 0x0d || c === 0x2028 || c === 0x2029) return false;
+  }
+  let end = rest.length;
+  while (end > 0 && (rest.charCodeAt(end - 1) === 0x20 || rest.charCodeAt(end - 1) === 0x09)) end -= 1;
+  if (end === 0 || rest.charCodeAt(end - 1) !== 0x29) return false;
+  const body = rest.slice(0, end - 1);
+  const open = body.indexOf("[");
+  return open >= 0 && body.indexOf("](", open + 1) >= 0;
+}
+
 export function parsePageIndex(text: string) {
   const sections: { title: string; pages: { path: string; title: string }[] }[] = [];
   const seen = new Set<string>();
@@ -920,7 +941,7 @@ export function parsePageIndex(text: string) {
     if (link === null) {
       // K31: a link whose title nests brackets, such as "[Optional[T]](..)", does not match the pattern above and
       // used to vanish without a count. It is a link line that is not listed, so it is counted as skipped.
-      if (/^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/.test(line)) skipped += 1;
+      if (isNestedBracketLinkLine(line)) skipped += 1;
       continue;
     }
     const path = pageIndexPath(link[2]!);
@@ -974,7 +995,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.9",
+  version: "1.15.10",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

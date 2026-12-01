@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT, NO_ARGUMENT_TOOL_NAMES, TOOL_NAMES, closeListenStreamAfterAck, pageUrlFor, parsePageIndex } from "../src/index.ts";
+import worker, { SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT, NO_ARGUMENT_TOOL_NAMES, TOOL_NAMES, closeListenStreamAfterAck, isNestedBracketLinkLine, pageUrlFor, parsePageIndex } from "../src/index.ts";
 import { SUBSCRIPTION_ID_META_KEY } from "@modelcontextprotocol/server";
 
 // The MCP endpoint itself, called the way a client calls it. catalog.test.ts holds the
@@ -1867,4 +1867,39 @@ test("P41: get_page_index refuses an argument and answers a status that is not 2
   assert.equal(proto.result!.isError, true);
   assert.match(proto.result!.content[0].text, /unrecognized key\(s\) in object/);
   assert.equal(calls.length, 0, "no refused call reached the site");
+});
+
+// Code scanning alert 2 (js/polynomial-redos): the K31 check reads a line with index scans instead of the old pattern,
+// which stays here as the reference on short lines, where it is fast. Every listed case and every generated line gets
+// the old answer, and a long line that made the old pattern slow is read at once.
+test("K31: isNestedBracketLinkLine answers as the old pattern did and stays fast on a long line", () => {
+  const OLD = /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/;
+  const LS = String.fromCharCode(0x2028);
+  const PS = String.fromCharCode(0x2029);
+  const cases = ["- [Optional[T]](/x.md)", "- [Optional[T]](/x.md)  \t", "  * [a[b]](c)", "+\t[a[b]](c) x", "- [a[b]] (c)",
+    "- [a](b[c](d)", "- [[](x)", "- [x[](y)", "- [a[b]](c)" + LS, "- [a[b" + PS + "]](c)", "- [a[b]](c)\r", "- [a[b]]()",
+    "- []](()", "-[a[b]](c)", "- [a[b]](c))", "- [a](b)", "- [a[](", "- [a[]()", "- [[]()", "- [](", "", "-", "- [", "- [a[b]](c)\n"];
+  for (const line of cases) assert.equal(isNestedBracketLinkLine(line), OLD.test(line), JSON.stringify(line));
+  const pieces = ["-", "*", "+", " ", "\t", "[", "]", "(", ")", "](", "a", "\r", LS];
+  let seed = 20261201;
+  const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 20000; i += 1) {
+    let line = i % 2 === 0 ? "- [" : "";
+    const n = Math.floor(next() * 12);
+    for (let k = 0; k < n; k += 1) line += pieces[Math.floor(next() * pieces.length)];
+    assert.equal(isNestedBracketLinkLine(line), OLD.test(line), "generated #" + i + " " + JSON.stringify(line));
+  }
+  const run = (n: number): number => {
+    const t0 = performance.now();
+    assert.equal(isNestedBracketLinkLine("- [" + "[](".repeat(n)), false);
+    assert.equal(isNestedBracketLinkLine("- [" + "[".repeat(n) + "](" + " ".repeat(n) + "x"), false);
+    assert.equal(isNestedBracketLinkLine("- [" + "a[".repeat(n) + "](b)"), true);
+    return performance.now() - t0;
+  };
+  run(2_000);
+  const tSmall = run(10_000);
+  const tBig = run(80_000);
+  // 8x the input: linear is 8x and the old pattern grows at least 64x. The ratio and not a wall-clock limit, with
+  // floors that keep a loaded runner and timer noise out of it.
+  assert.ok(tBig < Math.max(tSmall, 25) * 30 + 100, "10 000 took " + tSmall.toFixed(1) + " ms, 80 000 took " + tBig.toFixed(1) + " ms");
 });
