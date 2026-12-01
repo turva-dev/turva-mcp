@@ -200,7 +200,10 @@ test("M9: pricing_note and engagement.notes carry the VAT split and the P2/P4/P6
   assert.match(SERVICES.pricing_note, /no Finnish VAT for customers outside the EU, because the place of supply is outside Finland/);
   assert.match(SERVICES.pricing_note, /The add-on can be bought together with the audit, with its report, or after the report and before implementation starts/, "P4");
   const notes = JSON.stringify(SERVICES.engagement.notes);
-  assert.match(notes, /how many fixes, questions or review pages the work covers/i, "P2");
+  assert.match(notes, /how many questions or review pages the work covers/i, "P2");
+  assert.match(notes, /correction add-on covers the complete fix list from an audit, whatever the number of corrections/i, "K2");
+  assert.doesNotMatch(notes, /how many fixes/i, "K2: the day-rate sentence must not cover audit fixes");
+  assert.doesNotMatch(notes, /Read access is enough/i, "K2: the audit needs no access");
   assert.match(notes, /Dates in the written scope move by the business days spent waiting/i, "P4");
   assert.match(notes, /access counts as arranged when the account named in writing for that access works/i, "P4");
   assert.match(notes, /A fix that fails its re-check is redone at no charge/i, "P4");
@@ -325,6 +328,6 @@ test("M13: the audit service states the two-target limit and the terms and priva
     const text = section.join("\n");
     assert.match(text, /The terms apply to engagements started on or after the Terms date below/);
     assert.match(text, /\*\*Terms last updated:\*\* 2026-11-21/);
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-11-29/);
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-01/);
   }
 });

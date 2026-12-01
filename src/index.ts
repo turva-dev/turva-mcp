@@ -25,11 +25,12 @@ export const SERVICES = {
     communication: "async_only",
     notes: [
       "All communication is async. No calls and no calendar links.",
-      "Read access is enough for the audit. Write access to repositories is scoped per task.",
+      "The audit uses public surfaces and needs no access. Write access to repositories is scoped per task.",
       "Existing production passwords are not requested. Correction add-ons and implementation need delegated access agreed in writing in advance: deployment access or DNS access when a fix requires it.",
       // Corrected 2026-09-28 (P2, 3rd round): the written scope, not an unstated cap,
-      // bounds how many fixes, questions or review pages a service month covers.
-      "The written scope agreed before kickoff sets how many fixes, questions or review pages the work covers, and work beyond it is quoted separately at the day rate.",
+      // bounds how many questions or review pages a service month covers. Corrected
+      // 2026-12-01 (K2): the fixed-price correction add-on covers the whole audit fix list.
+      "The written scope agreed before kickoff sets how many questions or review pages the work covers, and work beyond it is quoted separately at the day rate. The fixed-price correction add-on covers the complete fix list from an audit, whatever the number of corrections.",
       // Corrected 2026-09-28 (P4, 3rd round): named how a written-scope date moves and
       // when access counts as arranged, and that a failed re-check is redone free.
       "Dates in the written scope move by the business days spent waiting for your approval or access, and access counts as arranged when the account named in writing for that access works.",
@@ -216,7 +217,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-29",
+      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-12-01",
     ],
   },
   sample_report: {
@@ -322,7 +323,7 @@ export const PRINCIPLES = {
   model: "agent_readiness_audit",
   rules: [
     { id: "async-only", title: "All communication is async", rationale: "No calls and no calendar links. Everything stays in writing, so the work and the trail are auditable end to end." },
-    { id: "least-access", title: "No production credentials, scoped write access", rationale: "Read access is enough for the audit. Write access to repositories is scoped per task." },
+    { id: "least-access", title: "No production credentials, scoped write access", rationale: "The audit uses public surfaces and needs no access. Write access to repositories is scoped per task." },
     // Corrected 2026-09-28 (V08-29): "the next scan either reads higher ... or the
     // report explains which tradeoff was kept on purpose" promised more than
     // /agent-readiness-audit.md does; this now matches that page's own wording
@@ -367,7 +368,7 @@ export const CONTACT = {
   channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links.",
   how_to_start: [
     "Email the domain you want read and the question you want answered. That is enough to start.",
-    "Read access is enough for the audit. Production credentials are not requested.",
+    "The audit uses public surfaces and needs no access. Production credentials are not requested.",
     "Write access to repositories is scoped per task.",
   ],
   operator: {
@@ -415,6 +416,7 @@ export const CONTACT = {
       "Proton AG is in Switzerland, which the European Commission recognizes as providing adequate protection.",
       "Synology Inc. is in Taiwan, and the encrypted cloud backup is stored in its Frankfurt region in Germany. Synology's terms say that once a region is chosen it does not transfer the data unless the customer requests its C2 Express Box service, and its data processing agreement includes the EU standard contractual clauses for transfers to countries without adequate protection.",
       "Signal Messenger LLC in the United States carries a message only when the sender chooses Signal, and Signal's own terms say the data goes to the United States and other countries without naming a transfer mechanism. Email to info@turva.dev stays available for anyone who prefers to avoid that transfer.",
+      "LinkedIn Ireland Unlimited Company is LinkedIn's controller for users in the EU, the EEA and Switzerland, and it carries a message only when the sender or turva.dev chooses LinkedIn. LinkedIn's European regional privacy notice says that LinkedIn is certified under the EU-U.S. Data Privacy Framework and also relies on the EU standard contractual clauses for transfers of certain personal data from the EU, the EEA and Switzerland. Email to info@turva.dev stays available for anyone who prefers to write to turva.dev without that transfer.",
       "When a user of the llms.txt validator names a site outside the EEA, the validator builds its requests to send the fixed address in place of the visitor's IP address, and the measurement described in the Server logs section above found no visitor address in the two requests it covered.",
     ],
     email: [
@@ -463,6 +465,7 @@ export const CONTACT = {
       "Anthropic Ireland, Limited is the contracting party for Claude, and data can be transferred to Anthropic, PBC in the United States. Melious AI GmbH in Germany provides GLM 5.3, the model used in security work, and states that it runs the model on its own hardware in the facilities of DataCrunch Oy in Finland. Its agreement also names its own hardware at OVH SAS in France.",
       "Signal Messenger LLC in the United States carries messages sent over Signal. LinkedIn Ireland Unlimited Company, part of Microsoft, carries messages sent over LinkedIn. Masto.host in Portugal hosts the Mastodon server social.turva.dev and carries messages sent over Mastodon. The server's data is stored in France. A card payment made through a payment link is processed by Stripe.",
       "The audit's scanner, isitagentready.com, receives only the public address under test from turva.dev, reads the public site at that address itself and sees the connection data of the request. For an audit, internet.nl receives the domain under test, and turva.dev uses it as an ordinary user and not as a processor. The footer of isitagentready.com links Cloudflare's privacy policy, and internet.nl has its own privacy statement. internet.nl stores the tested domain, shows the result at a permanent link and can list the domain in its Hall of Fame, and turva.dev cannot remove the stored result itself. internet.nl's privacy statement treats domain names as public data and takes requests about personal data. Its email test checks secure connections to mail servers, which can be the email provider's servers. turva.dev runs the internet.nl tests on a client's domain only with the client's written permission.",
+      "For an audit, turva.dev also looks up the public Hardenize report for the domain under test, so Hardenize receives that domain, and turva.dev uses it as an ordinary user and not as a processor. The Legal link on Hardenize's own site leads to Red Sift's customer agreements.",
       "The Cloudflare 1.1.1.1 public DNS resolver receives the names that turva.dev queries, as its privacy page describes. The same page says that APNIC, Cloudflare's research partner for the resolver, can access query names and other metadata through a Cloudflare API.",
       "YTJ is the Finnish business information system run by the Finnish Patent and Registration Office and the Tax Administration. Looking up a Business ID there, a foreign register ID in that country's open register or a VAT ID in the EU's VIES service sends that ID to the public register or service.",
       "A new provider is added to this list before it receives client material.",
@@ -478,7 +481,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-11-29",
+      "- **Terms last updated:** 2026-11-21\n- **Privacy last updated:** 2026-12-01",
     ],
   },
 } as const;
@@ -955,7 +958,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.7",
+  version: "1.15.8",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
