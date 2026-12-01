@@ -9,9 +9,17 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-11-15 with `npm audit --omit=dev`. CI runs
+None in the runtime tree. Checked 2026-12-01 with `npm audit --omit=dev`, which
+reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. CI runs
 `npm audit --omit=dev --audit-level=moderate` on every push and pull request,
 so a moderate or higher advisory in a runtime dependency fails the build.
+
+A critical advisory source in one transitive package stopped the dependency
+audit on 2026-12-01. `cross-spawn` 7.0.6, which
+`@modelcontextprotocol/client` 2.4.0 and `@modelcontextprotocol/sdk` 1.32.2 pull
+in, carried GHSA-ghv9-86vm-4v8m, a command injection on Windows. The lockfile
+now holds `cross-spawn` 7.1.2, inside the `^7.0.5` range both packages declare;
+only `package-lock.json` changed.
 
 A moderate advisory source in one transitive package stopped the dependency
 audit before a push on 2026-11-13. `hono` 4.13.12, which

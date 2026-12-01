@@ -22,7 +22,9 @@ updates:
     # a direct devDependency and an `overrides` entry, so without this line Dependabot
     # proposes the ^5 jump directly on the first weekly run. Patch and minor 4.x updates
     # stay allowed, which is what the hold was always meant to permit. The override comes
-    # out when the upstreams move, not because a bot asked.
+    # out when the upstreams move, not because a bot asked. partyserver is not in
+    # package-lock.json at the moment (checked 2026-12-01); the reasoning above is the
+    # 2026-07-26 measurement and the hold stays.
     ignore:
       - dependency-name: "@cloudflare/workers-types"
         update-types: ["version-update:semver-major"]

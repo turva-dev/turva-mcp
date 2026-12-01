@@ -65,6 +65,16 @@ function post(body: unknown, headers: Record<string, string> = {}, env: Env = {}
   }), env, ctx);
 }
 
+// K24: the length is always measured from the body, so the check runs even when the runtime sets no Content-Length (Node
+// never does for these answers). A header that is present has to equal the measured length, and the measured length has
+// to be a real one, so an answer that lost its body fails here too.
+function assertLengthMatchesBody(r: Response, text: string, label: string) {
+  const measured = Buffer.byteLength(text);
+  assert.ok(measured > 0, label + ": the answer has a body");
+  const header = r.headers.get("content-length");
+  assert.equal(Number(header ?? measured), measured, label + ": Content-Length matches the rebuilt body");
+}
+
 // The 2025-era lane answers as an event stream, the 2026-07-28 lane as JSON.
 async function readJson(r: Response): Promise<Rpc> {
   const text = await r.text();
@@ -863,8 +873,7 @@ test("P21: errors the SDK answers on the 2026-07-28 lane carry no id field", asy
     const r = await post(raw, MODERN_LIST_HEADERS);
     assert.equal(r.status, 400, label);
     const text = await r.text();
-    const length = r.headers.get("content-length");
-    if (length !== null) assert.equal(Number(length), new TextEncoder().encode(text).length, label + ": Content-Length matches the rebuilt body");
+    assertLengthMatchesBody(r, text, label);
     const body = JSON.parse(text) as Rpc;
     assert.equal(body.error!.code, -32600, label);
     assert.equal("id" in body, false, label + ": no id field");
@@ -1229,8 +1238,7 @@ test("P28: on the 2026-07-28 lane an error carries no id that the revision's Req
     const r = await post(raw, MODERN_LIST_HEADERS);
     assert.equal(r.status, 400, label);
     const text = await r.text();
-    const length = r.headers.get("content-length");
-    if (length !== null) assert.equal(Number(length), new TextEncoder().encode(text).length, label + ": Content-Length matches the rebuilt body");
+    assertLengthMatchesBody(r, text, label);
     const body = JSON.parse(text) as Rpc;
     assert.equal(body.error!.code, -32600, label);
     assert.equal("id" in body, false, label + ": no id field");
@@ -1635,6 +1643,8 @@ test("P37: a raw __proto__ argument to get_page is refused like any other extra 
   const r = await readJson(await post(raw, { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call", "Mcp-Name": "get_page" }, { SITE: site }));
   assert.equal(r.result!.isError, true);
   assert.match(r.result!.content[0].text, /unrecognized key\(s\) in object/);
+  // K23: the permitted path key is not among the refused keys.
+  assert.doesNotMatch(r.result!.content[0].text, /'path'/);
   assert.equal(calls.length, 0);
   const unknown = await readJson(await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_pages", arguments: { path: "/services" }, _meta: META } }, { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call", "Mcp-Name": "get_pages" }, { SITE: site }));
   assert.equal(unknown.error!.message, "Invalid params: unknown tool name");

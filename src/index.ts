@@ -670,7 +670,7 @@ const pageIndexOutput = z.strictObject({
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
-      path: z.string().describe("The path of the page on turva.dev. Pass it to get_page as it stands. It ends in .md for a page and is served as text/markdown."),
+      path: z.string().describe("The path of the page on turva.dev. Pass it to get_page as it stands. Most paths end in .md and are served as text/markdown, and a few, such as /llms-full.txt, are served as text/plain."),
       title: z.string().describe("The title of the page as the index words it, at most 200 characters, or the page path when the title is empty."),
     })).describe("The pages of the section, in the order of the index."),
   })).describe("The sections of the index in its order. A section with no listed page is left out."),
@@ -815,18 +815,26 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
     const location = res.headers.get("Location");
     await discard(res);
     let moved: string | undefined;
+    let movedPath: string | undefined;
     try {
       const next = location === null ? undefined : new URL(location, SITE_ORIGIN);
       if (next !== undefined && next.origin === SITE_ORIGIN) {
         const checked = pageUrlFor(next.pathname);
-        if ("url" in checked) moved = checked.url.pathname;
+        if ("url" in checked) {
+          movedPath = checked.url.pathname;
+          // K30: the message names the whole target, so the query string and the fragment are not lost.
+          moved = movedPath + next.search + next.hash;
+        }
       }
     } catch {
       moved = undefined;
     }
+    const hint = tool !== "get_page" ? ""
+      : moved === movedPath ? " Call get_page again with that path."
+      : ` Call get_page again with the path ${movedPath}.`;
     return pageError(moved === undefined
       ? `The site answered ${res.status} for ${shownPath} with a redirect that this tool does not follow.`
-      : `The site answered ${res.status} for ${shownPath}: the page is at ${moved}.${tool === "get_page" ? " Call get_page again with that path." : ""}`);
+      : `The site answered ${res.status} for ${shownPath}: the page is at ${moved}.${hint}`);
   }
   if (res.status < 200 || res.status > 299) {
     await discard(res);
@@ -853,12 +861,15 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
 export async function readSitePage(site: SiteBinding | undefined, path: unknown) {
   const read = await readSiteText(site, path, "get_page");
   if ("isError" in read) return read;
+  // K29: bytes is measured on the returned text, so a BOM (dropped by the decoder) and invalid bytes (each one
+  // becomes U+FFFD, three bytes) are counted as the caller receives them.
+  const markdown = new TextDecoder().decode(read.body);
   return dataResult({
     path: read.path,
     status: read.status,
     content_type: read.contentType,
-    markdown: new TextDecoder().decode(read.body),
-    bytes: read.body.byteLength,
+    markdown,
+    bytes: new TextEncoder().encode(markdown).byteLength,
   });
 }
 
@@ -906,7 +917,12 @@ export function parsePageIndex(text: string) {
       continue;
     }
     const link = /^[ \t]*[-*+][ \t]+\[([^\]]*)\]\(([^()\s]*)\)/.exec(line);
-    if (link === null) continue;
+    if (link === null) {
+      // K31: a link whose title nests brackets, such as "[Optional[T]](..)", does not match the pattern above and
+      // used to vanish without a count. It is a link line that is not listed, so it is counted as skipped.
+      if (/^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/.test(line)) skipped += 1;
+      continue;
+    }
     const path = pageIndexPath(link[2]!);
     if (path === undefined || seen.has(path) || count >= PAGE_INDEX_MAX_PAGES) {
       skipped += 1;
@@ -958,7 +974,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.8",
+  version: "1.15.9",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1131,6 +1147,8 @@ const MCP_ALLOWED_ORIGIN_HOSTNAMES = ["turva.dev"];
 
 // The discovery documents below are plain JSON read by directories and crawlers,
 // not MCP traffic, so they keep the open cross-origin policy they have always had.
+// K33: Allow on the 405 below lists HEAD while this preflight policy does not. That is deliberate: HEAD is a
+// CORS-safelisted method, so a browser never sends a preflight for it and it needs no entry here.
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -1523,8 +1541,10 @@ function argumentKeysExceedEchoLimits(keys: string[]): boolean {
 // io.modelcontextprotocol/serverInfo in every result's _meta, and the SDK's own tool errors on
 // the 2026-07-28 lane carry it, so this result carries the same SERVER_INFO there too.
 function toolArgumentError(id: string | number, toolName: string, keys: string[], modern: boolean): Response {
-  const listed = keys.slice(0, MAX_ECHOED_ARGUMENT_KEYS).map((k) => `'${k.slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH)}'`).join(", ");
-  const more = keys.length > MAX_ECHOED_ARGUMENT_KEYS ? ` and ${keys.length - MAX_ECHOED_ARGUMENT_KEYS} more` : "";
+  // K22 (outside read 2026-12-01): get_page permits "path", so the message lists only the keys it does not permit.
+  const refused = toolName === "get_page" ? keys.filter((k) => k !== "path") : keys;
+  const listed = refused.slice(0, MAX_ECHOED_ARGUMENT_KEYS).map((k) => `'${k.slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH)}'`).join(", ");
+  const more = refused.length > MAX_ECHOED_ARGUMENT_KEYS ? ` and ${refused.length - MAX_ECHOED_ARGUMENT_KEYS} more` : "";
   return withMcpCorsHeaders(Response.json({
     jsonrpc: "2.0",
     id,
@@ -1925,7 +1945,7 @@ export default {
         if (!success) {
           const limited = new Response(
             `429 Too Many Requests. This endpoint allows about ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowSeconds} seconds per client IP. Each Cloudflare location keeps its own approximate count, so a burst can pass more requests before this answer. Retry after ${RATE_LIMIT.windowSeconds} seconds.\n`,
-            { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": String(RATE_LIMIT.windowSeconds) } },
+            { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": String(RATE_LIMIT.windowSeconds), "Cache-Control": "no-store" } },
           );
           // The limiter runs before path routing, so without this the 429 answered with the
           // discovery routes' wildcard policy on /mcp too, advertising both a wildcard origin
@@ -1972,7 +1992,12 @@ export default {
         // of one is the legacy answer.
         const origin = checkedOrigin(request.headers.get("Origin"));
         const modern = isModernLane(request);
-        if (!origin.ok) return mcpError(modern, 403, transportRefusalCode(modern), origin.message);
+        if (!origin.ok) {
+          // K32: the refusal depends on the Origin header and is not a page to keep, like the 404 and 405 of this route.
+          const refused = mcpError(modern, 403, transportRefusalCode(modern), origin.message);
+          refused.headers.set("Cache-Control", "no-store");
+          return refused;
+        }
       }
       const handled = await createMcpHandler(() => createServer(env.SITE), {
         route: "/mcp",

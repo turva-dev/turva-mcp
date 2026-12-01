@@ -273,7 +273,7 @@ test("M11: the agent-readiness note describes the url as the scanner start page,
 
 // Tek-886: the legal page and the sample report are mirrored as data. tools/verify.mjs holds the drift gate against the
 // worker.ts source; these cases hold the shape, so a missing key or an empty section fails before the gate is read.
-test("M11: contract_terms holds the twelve subsections and the updates section as non-empty paragraph arrays", async () => {
+test("M11c: contract_terms holds the twelve subsections and the updates section as non-empty paragraph arrays", async () => {
   const keys = ["applies_to", "scope", "business_days", "deliverables", "payment", "cancellation_and_refunds", "delay", "continuity", "confidentiality", "liability", "intellectual_property", "governing_law", "updates"];
   const ct: Record<string, unknown> = SERVICES.contract_terms;
   assert.deepEqual(Object.keys(ct), ["url", ...keys]);
