@@ -9,8 +9,12 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-12-01 with `npm audit --omit=dev`, which
-reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. CI runs
+None in the runtime tree. Checked 2026-12-02 with `npm audit --omit=dev`, which
+reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. The
+whole tree had held one advisory, GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which
+`miniflare` pulls in through wrangler. The advisory covers 8.0.0 to 8.22.2 and was in
+the development tree only. `package.json` now carries an `overrides` entry forcing
+`ws` to `^8.23.0`, and the lockfile resolves 8.23.1. CI runs
 `npm audit --omit=dev --audit-level=moderate` on every push and pull request,
 so a moderate or higher advisory in a runtime dependency fails the build.
 

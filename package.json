@@ -1,6 +1,6 @@
 {
   "name": "turva-mcp",
-  "version": "1.15.11",
+  "version": "1.15.12",
   "private": true,
   "description": "MCP server for turva.dev. Exposes the service catalog, agent-readiness scores, security evidence, engagement principles and contact details to AI agents, and reads the markdown of pages on turva.dev (get_page) and the index of those pages (get_page_index).",
   "type": "module",
@@ -30,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "overrides": {
+    "ws": "^8.23.0",
     "@hono/node-server": "^2.0.5",
     "@cloudflare/workers-types": "$@cloudflare/workers-types"
   },

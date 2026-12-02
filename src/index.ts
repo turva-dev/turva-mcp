@@ -995,7 +995,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.11",
+  version: "1.15.12",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1437,6 +1437,34 @@ async function modernLaneAnswer(res: Response): Promise<Response> {
   return new Response(out, { status: res.status, statusText: res.statusText, headers });
 }
 
+// Outside read 2026-12-02: when the SDK's handler catches a runtime exception it answers 400 -32700
+// "Parse error" with String(error) in the data member, so the text of whatever was thrown (a
+// RangeError from a stack overflow was the measured case) reached the caller. The data member is
+// dropped and the message made generic. Only that shape is touched: a 400 JSON answer with
+// code -32700 and a string data member. The Worker's own parse error carries no data and is
+// left alone.
+const GENERIC_PROCESSING_ERROR_MESSAGE = "Parse error: the request could not be processed";
+
+export async function withoutExceptionText(res: Response): Promise<Response> {
+  if (res.status !== 400 || res.body === null || !(res.headers.get("Content-Type") ?? "").includes("application/json")) return res;
+  const text = await res.clone().text();
+  let out: string | undefined;
+  try {
+    const body: unknown = JSON.parse(text);
+    if (isPlainObject(body) && isPlainObject(body.error) && body.error.code === -32700 && typeof body.error.data === "string") {
+      const { data: _exceptionText, ...error } = body.error;
+      out = JSON.stringify({ ...body, error: { ...error, message: GENERIC_PROCESSING_ERROR_MESSAGE } });
+    }
+  } catch {
+    // Not JSON after all: handed on as it was.
+  }
+  if (out === undefined) return res;
+  await res.body.cancel();
+  const headers = new Headers(res.headers);
+  headers.delete("Content-Length");
+  return new Response(out, { status: res.status, statusText: res.statusText, headers });
+}
+
 // MCP-09 (S5 triage 2026-11-05): an Origin header that is present must be a serialized origin,
 // so it equals the origin of its own parse. The SDK compares the hostname only, which let a
 // path, userinfo, a fragment or a trailing slash through. An empty value is present and
@@ -1668,7 +1696,9 @@ async function withPlainToolsCallSchemaError(res: Response): Promise<Response> {
 // reads a body nested deeper than the params limit without overflowing (measured 2026-11-22 up
 // to 10 000 levels in params, arguments and _meta; a 64 KiB body holds about 10 900). A request
 // no Worker check answers still reaches the SDK unchanged, so its answer keeps the SDK's own
-// bytes, and the set of refused requests does not move.
+// bytes, and the set of refused requests does not move. Two exceptions since 1.15.12 (Tek-944):
+// a JSON-RPC response body nested too deep is refused before the SDK, and an SDK -32700 answer
+// loses the exception text in its data (withoutExceptionText).
 const MODERN_PROTOCOL_VERSION = "2026-07-28";
 const BASE64_SENTINEL_PREFIX = "=?base64?";
 const BASE64_SENTINEL_SUFFIX = "?=";
@@ -1816,6 +1846,18 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
       && !(typeof body.id === "string" || Number.isSafeInteger(body.id))
       && nestsDeeperThan(body.params, MAX_PARAMS_DEPTH)) {
       return mcpError(modern, 400, -32600, `Invalid Request: params are nested more than ${MAX_PARAMS_DEPTH} levels deep`);
+    }
+    // Outside read 2026-12-02 (V5): a client's JSON-RPC response, a body with no string method
+    // and a result or an error member, is not a request and reaches the SDK, so the depth limit
+    // that covers params covers these two members the same way. The refusal is the same plain
+    // 400 with a fixed message and no data field; a response nested within the limit passes
+    // unchanged.
+    if (isPlainObject(body) && typeof body.method !== "string") {
+      for (const member of ["result", "error"] as const) {
+        if (nestsDeeperThan(body[member], MAX_PARAMS_DEPTH)) {
+          return mcpError(modern, 400, -32600, `Invalid Request: ${member} is nested more than ${MAX_PARAMS_DEPTH} levels deep`);
+        }
+      }
     }
     // C3 finding 5 (MCP protocol test 2026-11-22): a request whose method is missing or not a
     // string, with an id that can be read, was left to the SDK, which answered 400 -32600 with
@@ -2020,11 +2062,11 @@ export default {
           return refused;
         }
       }
-      const handled = await createMcpHandler(() => createServer(env.SITE), {
+      const handled = await withoutExceptionText(await createMcpHandler(() => createServer(env.SITE), {
         route: "/mcp",
         corsOptions: MCP_CORS,
         allowedOriginHostnames: MCP_ALLOWED_ORIGIN_HOSTNAMES,
-      })(forwarded, env, ctx);
+      })(forwarded, env, ctx));
       // MCP-05 and C3 findings 1 and 2: on the 2026-07-28 lane an SDK answer carries no id the
       // revision does not allow and no legacy -32000 code. C3 finding 6: a tools/call schema
       // error names the path of the first issue instead of the schema library's issue list.

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { parsePageIndex } from "../src/index.ts";
+import worker, { parsePageIndex, withoutExceptionText } from "../src/index.ts";
 
 // Wave 3 of the 2026-12-01 outside read (K22, K27, K29 to K32): each case here failed against the
 // code before its fix. The helpers are small copies of the ones in protocol.test.ts, which keeps
@@ -111,4 +111,85 @@ test("K32: a GET from a foreign Origin, and a 429, are not cacheable", async () 
     assert.equal(r.status, 429);
     assert.equal(r.headers.get("cache-control"), "no-store", url);
   }
+});
+
+// Outside read 2026-12-02 (V5): the depth limit that covers params covers the result and error
+// members of a client's JSON-RPC response too. The refusal is the same plain 400, no data field.
+const nestedObjects = (depth: number) => '{"a":'.repeat(depth) + "1" + "}".repeat(depth);
+
+test("W1: a JSON-RPC response nested deeper than the limit in result or error is refused with a plain 400", async () => {
+  const bodies: [string, string, string][] = [
+    ["result", `{"jsonrpc":"2.0","id":1,"result":${nestedObjects(5000)}}`, "result"],
+    ["error.data", `{"jsonrpc":"2.0","id":"x","error":{"code":1,"message":"m","data":${nestedObjects(5000)}}}`, "error"],
+    ["result arrays", `{"jsonrpc":"2.0","id":2,"result":${"[".repeat(300)}${"]".repeat(300)}}`, "result"],
+  ];
+  for (const [label, raw, member] of bodies) {
+    for (const [lane, headers] of [["legacy", {}], ["2026-07-28", { "MCP-Protocol-Version": "2026-07-28" }]] as [string, Record<string, string>][]) {
+      const res = await post(raw, headers);
+      const text = await res.text();
+      const where = `${label}, ${lane} lane`;
+      assert.equal(res.status, 400, where);
+      const body = JSON.parse(text);
+      assert.equal(body.error.code, -32600, where);
+      assert.equal(body.error.message, `Invalid Request: ${member} is nested more than 64 levels deep`, where);
+      assert.equal(body.error.data, undefined, where + ": no data field");
+      assert.equal(Object.hasOwn(body, "id"), lane === "legacy", where + ": id member follows the lane");
+      assert.doesNotMatch(text, /RangeError|call stack/, where);
+    }
+  }
+});
+
+test("W1b: control: a response nested within the limit reaches the SDK as before", async () => {
+  // result is level 1, so 62 nested objects reach level 63.
+  const res = await post(`{"jsonrpc":"2.0","id":1,"result":${nestedObjects(62)}}`, {});
+  assert.equal(res.status, 202);
+  await res.text();
+  const flat = await post(`{"jsonrpc":"2.0","id":1,"result":{"a":[${Array.from({ length: 5000 }, () => 1).join(",")}]}}`, {});
+  assert.equal(flat.status, 202, "a flat array is not a depth problem");
+  await flat.text();
+});
+
+test("W2: runtime exception text in the data member of an SDK error is replaced by a generic message", async () => {
+  const sdkAnswer = () => Response.json(
+    { jsonrpc: "2.0", error: { code: -32700, message: "Parse error", data: "RangeError: Maximum call stack size exceeded" }, id: null },
+    { status: 400, headers: { "Content-Length": "999" } },
+  );
+  const cleaned = await withoutExceptionText(sdkAnswer());
+  const text = await cleaned.text();
+  assert.equal(cleaned.status, 400);
+  assert.equal(cleaned.headers.get("content-type"), "application/json");
+  assert.equal(cleaned.headers.get("content-length"), null);
+  const body = JSON.parse(text);
+  assert.equal(body.error.code, -32700);
+  assert.equal(body.error.message, "Parse error: the request could not be processed");
+  assert.equal(body.error.data, undefined);
+  assert.equal(body.id, null);
+  assert.doesNotMatch(text, /RangeError|call stack/);
+});
+
+test("W2b: control: every other answer passes through unchanged", async () => {
+  const keep = async (res: Response, label: string) => {
+    const before = await res.clone().text();
+    const after = await withoutExceptionText(res);
+    assert.equal(await after.text(), before, label);
+    assert.equal(after.status, res.status, label);
+  };
+  // The Worker's own parse error carries no data member.
+  await keep(Response.json({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error: Invalid JSON" }, id: null }, { status: 400 }), "own parse error");
+  // A data object is structured information, not exception text, and so is a string under another code.
+  await keep(Response.json({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error", data: { a: 1 } }, id: null }, { status: 400 }), "object data");
+  await keep(Response.json({ jsonrpc: "2.0", error: { code: -32020, message: "Bad Request", data: "kept" }, id: 1 }, { status: 400 }), "other code");
+  await keep(Response.json({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error", data: "kept" }, id: null }, { status: 200 }), "other status");
+  await keep(new Response("-32700 data", { status: 400, headers: { "Content-Type": "text/plain" } }), "not JSON");
+  await keep(new Response("{not json", { status: 400, headers: { "Content-Type": "application/json" } }), "broken JSON");
+  const own = await post("{", {});
+  assert.equal(own.status, 400);
+  assert.equal((await readJson(own)).error.message, "Parse error: Invalid JSON");
+});
+
+test("W2c: the SDK handler's answer on /mcp passes through withoutExceptionText", () => {
+  // The SDK's own catch path cannot be reached from outside, so W2 and W2b test the function
+  // directly; this pins the wiring, so removing the wrapper at the call site fails a test.
+  const src = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
+  assert.match(src, /const handled = await withoutExceptionText\(await createMcpHandler\(/);
 });
