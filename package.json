@@ -1,6 +1,6 @@
 {
   "name": "turva-mcp",
-  "version": "1.15.12",
+  "version": "1.15.13",
   "private": true,
   "description": "MCP server for turva.dev. Exposes the service catalog, agent-readiness scores, security evidence, engagement principles and contact details to AI agents, and reads the markdown of pages on turva.dev (get_page) and the index of those pages (get_page_index).",
   "type": "module",

@@ -1727,6 +1727,24 @@ test("P38: parsePageIndex reads the sections and pages of llms.txt, lists a path
   assert.ok(!index.sections.some((s) => /Pricing|Agent endpoints/.test(s.title)));
 });
 
+test("P38b: parsePageIndex skips and counts a link to a file that is not a page, and keeps .md, .txt and extensionless paths (K32 S7-1)", () => {
+  const discovery = parsePageIndex([
+    "## Discovery files",
+    "- [Blog feed](https://turva.dev/blog/feed.xml): the Atom feed",
+    "- [Signatures](https://turva.dev/.well-known/signatures.json): the signed surfaces",
+    "- [Keys](https://turva.dev/.well-known/jwks.json): the public keys",
+    "- [Key armour](https://turva.dev/.well-known/key.asc)",
+    "- [Logo](https://turva.dev/logo.svg)",
+    "- [Full text](https://turva.dev/llms-full.txt)",
+    "- [Services](https://turva.dev/services.md)",
+    "- [Home](https://turva.dev/)",
+    "",
+  ].join("\n"));
+  assert.deepEqual(discovery.sections.map((s) => s.pages.map((p) => p.path)), [["/llms-full.txt", "/services.md", "/"]]);
+  assert.equal(discovery.count, 3);
+  assert.equal(discovery.skipped_links, 5, "the feed, the two JSON documents, the .asc file and the .svg file are counted");
+});
+
 test("P39: parsePageIndex survives an empty file, links off the site, malformed lines, line endings and a list that is too long", () => {
   assert.deepEqual(parsePageIndex(""), { source: "/llms.txt", count: 0, skipped_links: 0, sections: [] });
   assert.deepEqual(parsePageIndex("\n\n   \n"), { source: "/llms.txt", count: 0, skipped_links: 0, sections: [] });

@@ -666,7 +666,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link with a query string or a fragment, a page the index links twice after its first section, and every link past the limit of 500 pages."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a page the index links twice after its first section, and every link past the limit of 500 pages."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -894,7 +894,17 @@ function pageIndexPath(href: string): string | undefined {
     return undefined;
   }
   if (url.origin !== SITE_ORIGIN || url.search !== "" || url.hash !== "") return undefined;
-  return "url" in pageUrlFor(url.pathname) ? url.pathname : undefined;
+  if (!("url" in pageUrlFor(url.pathname))) return undefined;
+  // K32 S7-1 (Erik's decision P1, 2026-12-03): get_page reads only text/markdown and text/plain, so a link to a file
+  // that is not a page (a feed, signatures.json, jwks.json) is not listed. The rule reads the extension of the last
+  // path segment: none, .md and .txt are pages, any other extension (.xml, .json, .asc, .svg) is a file.
+  const last = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+  const dot = last.lastIndexOf(".");
+  if (dot > 0 || (dot === 0 && last.length > 1)) {
+    const ext = last.slice(dot).toLowerCase();
+    if (ext !== ".md" && ext !== ".txt") return undefined;
+  }
+  return url.pathname;
 }
 
 const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
@@ -995,7 +1005,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.12",
+  version: "1.15.13",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
