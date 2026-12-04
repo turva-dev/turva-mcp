@@ -399,7 +399,7 @@ export const CONTACT = {
     roles: [
       "turva.dev is the controller of the personal data it collects for its own business: correspondence, invoicing and the outreach records described below. The lawful basis is the contract for engagement data and a legal obligation for accounting records.",
       "Outreach, the server logs that keep the site running and secure, and the analysis of a traffic spike rest on legitimate interest. So do the site's rate limit, processing a client's own contact persons and operating the llms.txt validator, which fetches and checks the documents the user names. Vulnerability reports and agent registration requests arrive by email and also rest on legitimate interest, in keeping the site secure and in answering the sender. They are kept for 24 months from the latest message and removed sooner on request.",
-      "For personal data that reaches a report from public sources, Article 14 applies: the report masks names and personal contact details found in public results and shows only the role.",
+      "For personal data that reaches a report from public sources, Article 14 of the GDPR governs the information given to the person concerned. The report masks names and personal contact details found in public results and shows only the role.",
       "Contact and invoicing details are needed to agree and invoice an engagement, and without them the work cannot be agreed.",
       "When an engagement gives turva.dev access to personal data a client controls, turva.dev is the client's processor and handles that data only on the client's written instructions.",
     ],
@@ -415,7 +415,7 @@ export const CONTACT = {
     international_transfers: [
       "Cloudflare, Inc. in the United States is certified under the EU-U.S. Data Privacy Framework, and its data processing addendum also includes the EU standard contractual clauses.",
       "For a customer in the EEA, Anthropic's commercial terms name Anthropic Ireland, Limited as the contracting party. Anthropic's data processing addendum for the Anthropic API incorporates the EU Standard Contractual Clauses, Module Two or Module Three, where data protection law requires them. The Anthropic entity that signed the agreement is the data importer. Anthropic says that data is stored in the US. Its data residency documentation adds that by default inference can run in any available geography.",
-      "For a business in Finland, the Stripe contracting party is Stripe Payments Europe, Limited in Ireland, and Stripe relies on the EU-U.S. Data Privacy Framework for transfers to Stripe, LLC in the United States.",
+      "For a business in Finland, the Stripe contracting party is Stripe Payments Europe, Limited in Ireland. Stripe's service terms can name Stripe Technology Europe, Limited as an additional party to the agreement. Stripe relies on the EU-U.S. Data Privacy Framework for transfers to Stripe, LLC in the United States.",
       "Proton AG is in Switzerland, which the European Commission recognizes as providing adequate protection.",
       "Synology Inc. is in Taiwan, and the backup is stored in its Frankfurt region in Germany. Synology's terms say that once a region is chosen it does not transfer the data unless the customer requests its C2 Express Box service. Its data processing agreement includes the EU standard contractual clauses for transfers to countries without adequate protection.",
       "Signal Messenger LLC in the United States carries a message only when the sender chooses Signal. Signal's own terms say the data goes to the United States and other countries without naming a transfer mechanism.",
@@ -423,7 +423,7 @@ export const CONTACT = {
       "For a site outside the EEA, the validator sends the fixed address instead of the visitor's IP address, as the Server logs measurement of two requests to one test site shows.",
     ],
     email: [
-      "Email related to an engagement, with its attachments, is deleted under the closing rule in the Client material section below. Only bookkeeping material is kept longer. Accounting vouchers such as invoices and receipts, with their attachments, are kept for six years from the end of the year in which the financial year ended, the retention the Finnish Accounting Act sets for accounting material.",
+      "Email related to an engagement, with its attachments, is deleted under the closing rule in the Client material section below. Only bookkeeping material is kept longer. Accounting vouchers such as invoices and receipts, with their attachments, are kept for six years from the end of the year in which the financial year ended, the minimum the Finnish Accounting Act sets for accounting vouchers.",
       "A question sent by email, Signal or LinkedIn that does not lead to an engagement is deleted 24 months after the latest message. The Mastodon link in the site footer points to a public profile and is not an offered way to contact turva.dev.",
     ],
     client_material: [
@@ -476,7 +476,7 @@ export const CONTACT = {
       "For an audit, internet.nl receives the domain under test, and turva.dev uses it as an ordinary user and not as a processor. internet.nl has its own privacy statement. It stores the tested domain, shows the result at a permanent link and can list the domain in its Hall of Fame, and turva.dev cannot remove the stored result itself. Its privacy statement treats domain names as public data and takes requests about personal data. Its email test checks secure connections to mail servers, which can be the email provider's servers. turva.dev runs the internet.nl tests on a client's domain only with the client's written permission.",
       "For an audit, turva.dev also looks up the public Hardenize report for the domain under test, so Hardenize receives that domain, and turva.dev uses it as an ordinary user and not as a processor. The Legal link on Hardenize's own site leads to Red Sift's customer agreements.",
       "The Cloudflare 1.1.1.1 public DNS resolver receives the names that turva.dev queries, as its privacy page describes. The same page says that APNIC, Cloudflare's research partner for the resolver, can access query names and other metadata through a Cloudflare API.",
-      "YTJ is the Finnish business information system of the Finnish Patent and Registration Office and the Tax Administration. Looking up a Business ID there, a foreign register ID in that country's open register or a VAT ID in the EU's VIES service sends that ID to the public register or service.",
+      "YTJ is the Finnish business information system. The Finnish Patent and Registration Office is responsible for its technical maintenance and development, and that Office and the Tax Administration can make entries in it. Looking up a Business ID there, a foreign register ID in that country's open register or a VAT ID in the EU's VIES service sends that ID to the public register or service.",
       "A new provider is added to this list before it receives client material.",
     ],
     data_rights: [
@@ -485,7 +485,7 @@ export const CONTACT = {
     ],
     cookies: [
       "This site sets no cookies of its own. A check of the home page, this page and the contact page on 27 September 2026 received no cookie.",
-      "If Cloudflare's bot protection is triggered, it can set one of its own security cookies for that purpose only, as Cloudflare's own cookie table names them. One is __cf_bm, which tells bot traffic apart from human visitors. The other is cf_clearance, which records that a challenge was passed. Cloudflare describes __cf_bm as necessary for its bot protection and cf_clearance as required to reach the origin after a challenge. turva.dev treats both as strictly necessary for security and does not ask for consent.",
+      "If Cloudflare's bot protection or its challenge page is triggered, Cloudflare can set cookies of its own. Cloudflare's own cookie table lists them under its bot products and its Challenge Platform. Examples are __cf_bm, which tells bot traffic apart from human visitors, and cf_clearance, which records that a challenge was passed. Cloudflare describes __cf_bm as necessary for its bot solutions to function and cf_clearance as required to reach the origin after a challenge. Section 205 of the Finnish Act on Electronic Communications Services (917/2014) lets a service provider store data on a user's device without consent when that is necessary to provide a service the user has expressly requested. turva.dev treats __cf_bm and cf_clearance as strictly necessary to deliver the page a visitor asked for securely and does not ask for consent.",
     ],
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
@@ -1014,7 +1014,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.14",
+  version: "1.15.15",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
