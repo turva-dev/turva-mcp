@@ -311,10 +311,10 @@ test("M12: privacy holds every section of the legal page's Privacy part and the 
     assert.ok(v.every((x) => !/\]\(/.test(x)), k + " carries no markdown link");
   }
   assert.equal("not_included" in p, false, "nothing is named as left out any more");
-  assert.equal((p.ai_tools_in_security_work as string[]).length, 4);
-  assert.equal((p.where_the_work_runs as string[]).length, 5);
-  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^Security work runs with GLM 5\.3, an open-weight model from Z\.AI published under its own GLM-5\.3 License, through Melious AI GmbH in Saarbr/);
-  assert.match((p.where_the_work_runs as string[])[0]!, /^Work agreed with a client runs in a virtual machine that is kept apart from the rest of turva\.dev's workstation/);
+  assert.equal((p.ai_tools_in_security_work as string[]).length, 5);
+  assert.equal((p.where_the_work_runs as string[]).length, 6);
+  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^Security work runs with GLM 5\.3, an open-weight model from Z\.AI published under its own GLM-5\.3 License\. It runs through Melious AI GmbH in Saarbr/);
+  assert.match((p.where_the_work_runs as string[])[0]!, /^Work agreed with a client runs in a virtual machine kept apart from the rest of turva\.dev's workstation/);
 });
 
 // 2026-11-22 outside read (P1 and P6): the audit's two-target limit is stated beside its price, and the /legal Updates section,
@@ -327,7 +327,8 @@ test("M13: the audit service states the two-target limit and the terms and priva
   for (const section of sections) {
     const text = section.join("\n");
     assert.match(text, /The terms apply to engagements started on or after the Terms date below/);
-    assert.match(text, /\*\*Terms last updated:\*\* 2026-11-21/);
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-01/);
+    // 2026-12-04 (workspace audit E4, Tek-950): the readability release changed the terms and privacy text, so both dates moved to 2026-12-04.
+    assert.match(text, /\*\*Terms last updated:\*\* 2026-12-04/);
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-04/);
   }
 });
