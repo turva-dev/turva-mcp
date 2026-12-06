@@ -1887,17 +1887,25 @@ test("P41: get_page_index refuses an argument and answers a status that is not 2
   assert.equal(calls.length, 0, "no refused call reached the site");
 });
 
-// Code scanning alert 2 (js/polynomial-redos): the K31 check reads a line with index scans instead of the old pattern,
-// which stays here as the reference on short lines, where it is fast. Every listed case and every generated line gets
-// the old answer, and a long line that made the old pattern slow is read at once.
-test("K31: isNestedBracketLinkLine answers as the old pattern did and stays fast on a long line", () => {
+// Code scanning alert 2 (js/polynomial-redos): the K31 check reads a line with index scans instead of a pattern. The
+// reference pattern stays here on short lines, where it is fast. Every listed case and every generated line gets the
+// reference answer, and a long line that made the old pattern slow is read at once. Outside read 2026-12-06 (E-C):
+// the reference no longer requires the line to end at the link's closing parenthesis, so every line the old
+// pattern matched still matches, and a nested-bracket link followed by text matches too.
+test("K31: isNestedBracketLinkLine answers as the reference pattern does and stays fast on a long line", () => {
   const OLD = /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/;
+  const REF = /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\).*$/;
   const LS = String.fromCharCode(0x2028);
   const PS = String.fromCharCode(0x2029);
   const cases = ["- [Optional[T]](/x.md)", "- [Optional[T]](/x.md)  \t", "  * [a[b]](c)", "+\t[a[b]](c) x", "- [a[b]] (c)",
     "- [a](b[c](d)", "- [[](x)", "- [x[](y)", "- [a[b]](c)" + LS, "- [a[b" + PS + "]](c)", "- [a[b]](c)\r", "- [a[b]]()",
     "- []](()", "-[a[b]](c)", "- [a[b]](c))", "- [a](b)", "- [a[](", "- [a[]()", "- [[]()", "- [](", "", "-", "- [", "- [a[b]](c)\n"];
-  for (const line of cases) assert.equal(isNestedBracketLinkLine(line), OLD.test(line), JSON.stringify(line));
+  for (const line of cases) {
+    assert.equal(isNestedBracketLinkLine(line), REF.test(line), JSON.stringify(line));
+    if (OLD.test(line)) assert.equal(isNestedBracketLinkLine(line), true, "old match kept: " + JSON.stringify(line));
+  }
+  assert.equal(isNestedBracketLinkLine("+\t[a[b]](c) x"), true, "E-C: text after the link");
+  assert.equal(isNestedBracketLinkLine("- [Optional[T]](https://turva.dev/x.md): a typed page"), true, "E-C: a described line");
   const pieces = ["-", "*", "+", " ", "\t", "[", "]", "(", ")", "](", "a", "\r", LS];
   let seed = 20261201;
   const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -1905,7 +1913,8 @@ test("K31: isNestedBracketLinkLine answers as the old pattern did and stays fast
     let line = i % 2 === 0 ? "- [" : "";
     const n = Math.floor(next() * 12);
     for (let k = 0; k < n; k += 1) line += pieces[Math.floor(next() * pieces.length)];
-    assert.equal(isNestedBracketLinkLine(line), OLD.test(line), "generated #" + i + " " + JSON.stringify(line));
+    assert.equal(isNestedBracketLinkLine(line), REF.test(line), "generated #" + i + " " + JSON.stringify(line));
+    if (OLD.test(line)) assert.equal(isNestedBracketLinkLine(line), true, "generated #" + i + ": old match kept");
   }
   const run = (n: number): number => {
     const t0 = performance.now();

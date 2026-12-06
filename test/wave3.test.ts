@@ -193,3 +193,123 @@ test("W2c: the SDK handler's answer on /mcp passes through withoutExceptionText"
   const src = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
   assert.match(src, /const handled = await withoutExceptionText\(await createMcpHandler\(/);
 });
+
+// Outside read 2026-12-06 (Tek-955). M1: a _meta client-capabilities tree past the depth limit made the
+// SDK's header classifier overflow the stack inside the Worker's own refusal, and the RangeError left
+// fetch without an answer or the security headers. M2: a client-capabilities object with thousands of
+// keys made the schema library's intersection merge quadratic. Both failed against 1.15.15.
+const PV_KEY = "io.modelcontextprotocol/protocolVersion";
+const CC_KEY = "io.modelcontextprotocol/clientCapabilities";
+const LIST_HEADERS = { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/list" };
+const manyKeys = (n: number, leaf = "1") => "{" + Array.from({ length: n }, (_, i) => `"${i.toString(36)}":${leaf}`).join(",") + "}";
+const modernList = (capabilities: string) =>
+  `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"${PV_KEY}":"2026-07-28","${CC_KEY}":${capabilities}}}}`;
+
+test("M1: a deep _meta client-capabilities tree reads -32602 with the security headers, never an exception", async () => {
+  for (const depth of [100, 1000, 3000, 10000]) {
+    const meta = `{"${PV_KEY}":"2026-07-28","${CC_KEY}":{"elicitation":{"form":${nestedObjects(depth)}}}}`;
+    const cases: [string, string, Record<string, string>][] = [
+      ["tools/list", `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":${meta}}}`, LIST_HEADERS],
+      ["tools/call", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_page","arguments":{"path":"/"},"_meta":${meta}}}`, MODERN],
+    ];
+    for (const [label, raw, headers] of cases) {
+      const where = `${label}, ${depth} levels`;
+      const res = await post(raw, headers);
+      const text = await res.text();
+      assert.equal(res.status, 200, where);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff", where + ": the security headers are set");
+      const body = JSON.parse(text);
+      assert.equal(body.id, 1, where);
+      assert.equal(body.error.code, -32602, where);
+      assert.equal(body.error.message, "Invalid params: params are nested more than 64 levels deep", where);
+      assert.doesNotMatch(text, /RangeError|call stack/, where);
+    }
+  }
+});
+
+test("M1b: a deep tree of arrays, which holds no keys, is answered through ownAnswer's catch", async () => {
+  // The key limit does not see arrays, so this shape still reaches the classifier, which overflowed the
+  // stack on it at 3 000 levels (round 3 of the independent check, 2026-12-06). Without the catch in
+  // ownAnswer the RangeError leaves fetch and this test fails.
+  for (const depth of [3000, 10000]) {
+    const arrays = "[".repeat(depth) + "]".repeat(depth);
+    const res = await post(modernList(`{"elicitation":{"form":${arrays}}}`), LIST_HEADERS);
+    const text = await res.text();
+    assert.equal(res.status, 200, `${depth} levels`);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff", `${depth} levels`);
+    assert.equal(JSON.parse(text).error.message, "Invalid params: params are nested more than 64 levels deep", `${depth} levels`);
+    assert.doesNotMatch(text, /RangeError|call stack/, `${depth} levels`);
+  }
+});
+
+test("M2: a request whose params hold more than 1 000 object keys is refused before any schema runs", async () => {
+  const initialize = (capabilities: string) =>
+    `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":${capabilities},"clientInfo":{"name":"a","version":"1"}}}`;
+  const big = `{"elicitation":{"form":${manyKeys(7800)}}}`;
+  const cases: [string, string, Record<string, string>][] = [
+    ["legacy initialize", initialize(big), {}],
+    ["2026-07-28 tools/list", modernList(big), LIST_HEADERS],
+    // The one exception to the header-first order (C3 finding 13): the classifier runs the same schema,
+    // so a key-limit refusal is answered before it and a disagreeing Mcp-Method does not win.
+    ["2026-07-28 tools/list with a disagreeing Mcp-Method", modernList(big), { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call" }],
+  ];
+  for (const [label, raw, headers] of cases) {
+    assert.ok(raw.length < 65536, label + ": the body is under the body cap");
+    const res = await post(raw, headers);
+    const body = await readJson(res);
+    assert.equal(res.status, 200, label);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff", label);
+    assert.equal(body.id, 1, label);
+    assert.equal(body.error.code, -32602, label);
+    assert.equal(body.error.message, "Invalid params: params hold more than 1000 object keys", label);
+  }
+});
+
+test("M2b: the key limit counts every object key in params, and 1 000 keys still pass", async () => {
+  // params holds _meta, the two _meta keys and experimental: four keys before the generated ones. Each
+  // experimental member must be an object, and an empty one adds no key.
+  const atLimit = await readJson(await post(modernList(`{"experimental":${manyKeys(996, "{}")}}`), LIST_HEADERS));
+  assert.equal(atLimit.error, undefined, "1 000 keys: " + JSON.stringify(atLimit.error));
+  assert.ok(Array.isArray(atLimit.result.tools), "1 000 keys: the tool list is answered");
+  const overLimit = await readJson(await post(modernList(`{"experimental":${manyKeys(997, "{}")}}`), LIST_HEADERS));
+  assert.equal(overLimit.error.message, "Invalid params: params hold more than 1000 object keys", "1 001 keys");
+});
+
+test("M2d: a wide object beside a branch past the depth limit is answered before the classifier too", async () => {
+  // The independent check of 2026-12-06: counting keys only in trees within the depth limit left this
+  // shape to the classifier, which ran the quadratic merge (36.5 ms at 8 000 keys against about 2 to 3 ms).
+  const deepWide = modernList(`{"elicitation":{"form":{"deep_":${nestedObjects(65)},${manyKeys(2000).slice(1)}}}`);
+  const disagreeing = { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call" };
+  const refused = await readJson(await post(deepWide, disagreeing));
+  assert.equal(refused.error.code, -32602, "the classifier did not run, so the header error does not win");
+  assert.equal(refused.error.message, "Invalid params: params are nested more than 64 levels deep", "the depth message is kept");
+  // Control: a deep tree within the key limit still gets the header error first (C3 finding 13).
+  const narrow = await post(modernList(`{"experimental":{"deep_":${nestedObjects(65)}}}`), disagreeing);
+  assert.equal(narrow.status, 400);
+  assert.equal((await readJson(narrow)).error.code, -32020);
+});
+
+test("M2c: a notification or a client's response holding more than 1 000 object keys gets the plain 400", async () => {
+  const bodies: [string, string, string][] = [
+    ["notification", `{"jsonrpc":"2.0","method":"notifications/initialized","params":${manyKeys(2000)}}`, "params hold"],
+    ["result", `{"jsonrpc":"2.0","id":1,"result":${manyKeys(2000)}}`, "result holds"],
+    ["error.data", `{"jsonrpc":"2.0","id":"x","error":{"code":1,"message":"m","data":${manyKeys(2000)}}}`, "error holds"],
+  ];
+  for (const [label, raw, subject] of bodies) {
+    for (const [lane, headers] of [["legacy", {}], ["2026-07-28", { "MCP-Protocol-Version": "2026-07-28" }]] as [string, Record<string, string>][]) {
+      const where = `${label}, ${lane} lane`;
+      const res = await post(raw, headers);
+      const body = JSON.parse(await res.text());
+      assert.equal(res.status, 400, where);
+      assert.equal(body.error.code, -32600, where);
+      assert.equal(body.error.message, `Invalid Request: ${subject} more than 1000 object keys`, where);
+      assert.equal(body.error.data, undefined, where + ": no data field");
+    }
+  }
+});
+
+test("E-C: an index line whose nested-bracket link is followed by text is counted as skipped too", () => {
+  const index = parsePageIndex("## A\n- [Optional[T]](https://turva.dev/optional.md): a typed page\n- [List[T]](https://turva.dev/list.md)\n- [fine](https://turva.dev/fine.md): described\n");
+  assert.equal(index.count, 1);
+  assert.equal(index.skipped_links, 2);
+});

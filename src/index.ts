@@ -925,7 +925,9 @@ const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").t
 // whose link title nests brackets. Four unbounded .* made that pattern polynomial on a long llms.txt line (CodeQL
 // js/polynomial-redos, code scanning alert 2), so the part after the opening bracket is read with index scans. The old
 // '.' never crossed a line terminator, so a line that still holds one (split() leaves a bare CR, U+2028 and U+2029)
-// does not match, as before.
+// does not match, as before. Outside read 2026-12-06 (E-C): the old pattern also required the line to end at the
+// link's closing parenthesis, so "- [Optional[T]](/x.md): text" was not counted although the line is a link that is
+// not listed. Text after the link no longer matters: the reference is now /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\).*$/.
 export function isNestedBracketLinkLine(line: string): boolean {
   const head = /^[ \t]*[-*+][ \t]+\[/.exec(line);
   if (head === null) return false;
@@ -934,12 +936,10 @@ export function isNestedBracketLinkLine(line: string): boolean {
     const c = rest.charCodeAt(i);
     if (c === 0x0a || c === 0x0d || c === 0x2028 || c === 0x2029) return false;
   }
-  let end = rest.length;
-  while (end > 0 && (rest.charCodeAt(end - 1) === 0x20 || rest.charCodeAt(end - 1) === 0x09)) end -= 1;
-  if (end === 0 || rest.charCodeAt(end - 1) !== 0x29) return false;
-  const body = rest.slice(0, end - 1);
-  const open = body.indexOf("[");
-  return open >= 0 && body.indexOf("](", open + 1) >= 0;
+  const open = rest.indexOf("[");
+  if (open < 0) return false;
+  const close = rest.indexOf("](", open + 1);
+  return close >= 0 && rest.indexOf(")", close + 2) >= 0;
 }
 
 export function parsePageIndex(text: string) {
@@ -1014,7 +1014,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.15",
+  version: "1.15.16",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1172,10 +1172,12 @@ const MCP_CORS = {
 //
 // This check compares hostnames only. The SDK parses the Origin as a URL and looks its
 // hostname up in this list, so the scheme and the port take no part and the parse folds
-// letter case: http://turva.dev and https://turva.dev:8443 pass as well as https://turva.dev.
-// That is accepted on purpose. 8443 is one of the HTTPS ports Cloudflare serves the same
-// zone on, every value this endpoint returns is public, and the list exists to keep other
-// sites' pages out.
+// letter case: http://turva.dev and https://turva.dev:8443 pass the SDK's check as well as
+// https://turva.dev. The Worker's own checkedOrigin below then also requires the value to be a
+// serialized origin, so a mixed-case hostname such as https://TURVA.DEV is refused with 403
+// (outside read 2026-12-06, E-A). The scheme and the port are accepted on purpose. 8443 is one
+// of the HTTPS ports Cloudflare serves the same zone on, every value this endpoint returns is
+// public, and the list exists to keep other sites' pages out.
 //
 // Corrected 2026-08-16. This comment described the
 // handler's default as covering nothing but the localhost class and the workers.dev
@@ -1556,6 +1558,34 @@ const KNOWN_TOOLS = new Set<string>(TOOL_NAMES);
 // overflow starts. The count is iterative, so it cannot overflow the stack itself.
 const MAX_PARAMS_DEPTH = 64;
 
+// Outside read 2026-12-06 (M2, Tek-955): the client-capabilities schema of the SDK's schema library
+// (zod 4.6.7, the newest release on 2026-12-06) merges the two halves of an intersection with a key
+// lookup that is quadratic in the number of keys, so a capabilities.elicitation.form of 7 800 short keys
+// (61 kB, under the body cap) took 93 to 155 ms per request before this limit existed, depending on
+// the lane and the machine's load, against 3 to 8 ms for the same keys elsewhere (four measurements
+// 2026-12-06, Node 26.14). A body
+// that holds more object keys than this, counted over the whole tree, is refused
+// before any schema runs. A client sends a few dozen keys; at 1 000 keys the schema check itself took
+// 1 to 2 ms and a whole request 5 to 7 ms (2026-12-06, Node 26.14).
+// Like the depth count, the count is iterative and stops as soon as the limit is passed.
+const MAX_PARAMS_KEYS = 1000;
+
+function holdsMoreKeysThan(value: unknown, limit: number): boolean {
+  const pending: unknown[] = [value];
+  let keys = 0;
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (typeof current !== "object" || current === null) continue;
+    const children = Array.isArray(current) ? current : Object.values(current);
+    if (!Array.isArray(current)) {
+      keys += children.length;
+      if (keys > limit) return true;
+    }
+    for (const child of children) pending.push(child);
+  }
+  return false;
+}
+
 function nestsDeeperThan(value: unknown, limit: number): boolean {
   const pending: [unknown, number][] = [[value, 1]];
   for (let item = pending.pop(); item !== undefined; item = pending.pop()) {
@@ -1713,7 +1743,11 @@ async function withPlainToolsCallSchemaError(res: Response): Promise<Response> {
 // with the SDK's wording; there every value the caller chose is echoed at most
 // MAX_ECHOED_TOOL_NAME_LENGTH characters long, as the tool name is elsewhere. The classifier
 // reads a body nested deeper than the params limit without overflowing (measured 2026-11-22 up
-// to 10 000 levels in params, arguments and _meta; a 64 KiB body holds about 10 900). A request
+// to 10 000 levels in params, arguments and _meta; a 64 KiB body holds about 10 900). That
+// measurement used keys the SDK does not read: under the reserved client-capabilities key of _meta
+// the classifier's schema recursion overflowed the stack at 3 000 levels (outside read 2026-12-06,
+// M1, Node 26.14), so ownAnswer in guardMcpPost catches an exception from this function and gives
+// the Worker's own answer instead (Tek-955). A request
 // no Worker check answers still reaches the SDK unchanged, so its answer keeps the SDK's own
 // bytes, and the set of refused requests does not move. Two exceptions since 1.15.12 (Tek-944):
 // a JSON-RPC response body nested too deep is refused before the SDK, and an SDK -32700 answer
@@ -1866,6 +1900,12 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
       && nestsDeeperThan(body.params, MAX_PARAMS_DEPTH)) {
       return mcpError(modern, 400, -32600, `Invalid Request: params are nested more than ${MAX_PARAMS_DEPTH} levels deep`);
     }
+    // Tek-955: the key limit covers the same bodies as the depth limit, with the same plain answer.
+    if (isPlainObject(body) && typeof body.method === "string"
+      && !(typeof body.id === "string" || Number.isSafeInteger(body.id))
+      && holdsMoreKeysThan(body.params, MAX_PARAMS_KEYS)) {
+      return mcpError(modern, 400, -32600, `Invalid Request: params hold more than ${MAX_PARAMS_KEYS} object keys`);
+    }
     // Outside read 2026-12-02 (V5): a client's JSON-RPC response, a body with no string method
     // and a result or an error member, is not a request and reaches the SDK, so the depth limit
     // that covers params covers these two members the same way. The refusal is the same plain
@@ -1875,6 +1915,9 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
       for (const member of ["result", "error"] as const) {
         if (nestsDeeperThan(body[member], MAX_PARAMS_DEPTH)) {
           return mcpError(modern, 400, -32600, `Invalid Request: ${member} is nested more than ${MAX_PARAMS_DEPTH} levels deep`);
+        }
+        if (holdsMoreKeysThan(body[member], MAX_PARAMS_KEYS)) {
+          return mcpError(modern, 400, -32600, `Invalid Request: ${member} holds more than ${MAX_PARAMS_KEYS} object keys`);
         }
       }
     }
@@ -1901,8 +1944,39 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
       const requestMethod = body.method;
       const requestId = body.id as string | number;
       const requestParams = body.params;
-      const ownAnswer = (answer: () => Response): Response =>
-        (modern ? headerMismatchAnswer(request, requestBody, requestMethod, requestParams, requestId) : undefined) ?? answer();
+      // Outside read 2026-12-06 (M1, Tek-955): the classifier inside headerMismatchAnswer overflowed the
+      // stack on a _meta client-capabilities tree 3 000 levels deep, and the RangeError left fetch without
+      // the security headers. ownAnswer runs only for a request the Worker refuses anyway, so a classifier
+      // that throws gives the Worker's own refusal instead, as a request it does not throw on would get.
+      // A deep tree of objects now holds more than MAX_PARAMS_KEYS keys and is answered below before
+      // ownAnswer, but a deep tree of arrays holds no keys and still reaches the classifier, which threw on
+      // an elicitation.form of arrays 3 000 levels deep: this catch is what answers that one (test M1b).
+      const ownAnswer = (answer: () => Response): Response => {
+        let headerAnswer: Response | undefined;
+        if (modern) {
+          try {
+            headerAnswer = headerMismatchAnswer(request, requestBody, requestMethod, requestParams, requestId);
+          } catch {
+            headerAnswer = undefined;
+          }
+        }
+        return headerAnswer ?? answer();
+      };
+      // Tek-955 (outside read 2026-12-06, M2): params that hold more than MAX_PARAMS_KEYS object keys,
+      // counted over the whole tree at every depth, are refused here, before the classifier and before
+      // the SDK, because both run the schema whose merge is quadratic in the key count. A header error
+      // therefore does not win over this answer, the one exception to C3 finding 13 above. A tree that is
+      // also nested past the depth limit keeps the depth message, so only the order moves for it. Counting
+      // only trees within the depth limit left a wide object beside a 65-level branch to the classifier:
+      // 36.5 ms at 8 000 keys against about 2 to 3 ms for the same keys elsewhere (independent checks and
+      // their reruns 2026-12-06, Node 26.14).
+      // A deep tree within the key limit still gets the header error first.
+      if (holdsMoreKeysThan(body.params, MAX_PARAMS_KEYS)) {
+        const reason = nestsDeeperThan(body.params, MAX_PARAMS_DEPTH)
+          ? `params are nested more than ${MAX_PARAMS_DEPTH} levels deep`
+          : `params hold more than ${MAX_PARAMS_KEYS} object keys`;
+        return mcpError(modern, 200, -32602, `Invalid params: ${reason}`, requestId);
+      }
       const paramsProblem = invalidParamsReason(body.method, body.params);
       if (paramsProblem !== undefined) {
         return ownAnswer(() => mcpError(modern, 200, -32602, `Invalid params: ${paramsProblem}`, requestId));
