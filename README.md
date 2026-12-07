@@ -191,7 +191,7 @@ npm run typecheck
 - `npm run dev` starts `wrangler dev` for a local copy of the Worker.
 - `npm test` runs `node --experimental-strip-types --test`, which discovers the test files itself. Today they are `test/catalog.test.ts`, `test/claims.test.ts`, `test/protocol.test.ts`, `test/ratelimit.test.ts` and `test/wave3.test.ts`.
 - `npm run typecheck` runs `tsc --noEmit` twice, once for `src` with `tsconfig.json` and once for `test` with `tsconfig.test.json`.
-- The three `overrides` in `package.json` are deliberate. One keeps `@hono/node-server` on a patched release, as [SECURITY.md](SECURITY.md) explains, another points every copy of the Workers types at the direct dependency, and the third keeps `ws` at 8.23.0 or later in the development tree, which SECURITY.md also explains. Run `npm ci` and `npm audit` again before removing any of them.
+- The two `overrides` in `package.json` are deliberate. One keeps `@hono/node-server` on a patched release, as [SECURITY.md](SECURITY.md) explains, and the other points every copy of the Workers types at the direct dependency. Run `npm ci` and `npm audit` again before removing any of them.
 
 [The workflow](.github/workflows/ci.yml) runs on every push and pull request with read-only permissions. It has one job, `test`, on Node.js 22, 24 and 26. The job runs `npm ci`, then `npm audit --omit=dev --audit-level=moderate`, then `npm test` and `npm run typecheck`. A runtime dependency with a moderate or worse advisory fails the build at the audit step. Nothing in the workflow deploys.
 
