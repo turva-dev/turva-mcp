@@ -242,7 +242,8 @@ test("M10: advisory keeps the first-month opt-out and implementation the direct-
   assert.equal(advisory.minimum_commitment, "3 months");
   assert.match(advisory.deliverable, /runs month to month, and either party can end it by email/i);
   const implementation = SERVICES.services.find((s) => s.id === "implementation")!;
-  assert.match(implementation.deliverable, /verifiable against the audit baseline in the next scan, or a direct test/, "V08-N02/V08-4");
+  // 2026-12-07 (Tek-965 P1, QA3-01): implementation days can be bought without an audit, so the baseline is the audit's or the client's own.
+  assert.match(implementation.deliverable, /verifiable in the next scan against the audit baseline or your own measured baseline, or by a direct test/, "V08-N02/V08-4");
 });
 
 // Tek-784: active security testing is a quoted add-on, so it is in neither the priced services nor the fixed-price

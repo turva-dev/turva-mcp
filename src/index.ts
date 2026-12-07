@@ -56,7 +56,7 @@ export const SERVICES = {
   services: [
     {
       id: "audit",
-      name: "Agent-Readiness Audit",
+      name: "Audit",
       url: "https://turva.dev/agent-readiness-audit",
       sample_url: "https://turva.dev/samples/audit-report",
       price: 4300,
@@ -65,7 +65,7 @@ export const SERVICES = {
       duration_from: "agreed written kickoff",
       // Added 2026-11-22 (outside read P1): the two-target limit of the audit page, in its words, beside the price.
       summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price.",
-      deliverable: "A measured baseline, a clear plan for what to fix first, and a fix instruction for every finding with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. The written scope agreed before kickoff sets how many questions that round covers.",
+      deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction or the reason the gap is left open, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. The written scope agreed before kickoff sets how many questions that round covers.",
     },
     {
       id: "advisory",
@@ -92,20 +92,20 @@ export const SERVICES = {
       // only the follow-up scan, not the completion date, the handover package, the
       // day rate's definition, its exclusions, the per-correction acceptance check or
       // the handover question round /services states.
-      deliverable: "The completion date is agreed as a stated number of business days from the agreed written kickoff before the work starts. Delivery includes test results, deployment instructions, rollback instructions and a list of any unresolved external dependencies. The improvement is verifiable against the audit baseline in the next scan, or a direct test. Every implemented correction gets its own acceptance check, source changes are verified separately from edge changes and a failed or unverified item is left open. One round of handover questions submitted within 14 calendar days of delivery is answered within five business days. A billable day is seven and a half hours of work, covering implementation, testing and handover. Recurring hosting, ongoing monitoring and maintenance after handover are not included in the implementation fee.",
+      deliverable: "The completion date is agreed as a stated number of business days from the agreed written kickoff before the work starts. Delivery includes test results, deployment instructions, rollback instructions and a list of any unresolved external dependencies. The improvement is verifiable in the next scan against the audit baseline or your own measured baseline, or by a direct test. Every implemented correction gets its own acceptance check, source changes are verified separately from edge changes and a failed or unverified item is left open. One round of handover questions submitted within 14 calendar days of delivery is answered within five business days. A billable day is seven and a half hours of work, covering implementation, testing and handover. Recurring hosting, ongoing monitoring and maintenance after handover are not included in the implementation fee.",
     },
     {
       id: "mcp-server-security-test",
-      name: "MCP Server Security Test",
+      name: "MCP server security test",
       url: "https://turva.dev/services#mcp-server-security-test",
       price: "on request",
       // Added 2026-11-21 with the service's section on /services. The wording follows that section.
       summary: "On request. One MCP server, tested from the outside with two test accounts that the client provides. A scripted walkthrough takes every tool the client's tool table allows through the same list of 18 checks, and two test runs with GLM 5.3 follow it. The test can be bought without an audit and starts only after a signed written authorization and a check that the client controls the target.",
-      deliverable: "A report of findings, each with its severity, a CVSS vector, the affected target, a command that reproduces it, redacted evidence and a recommended fix. With it come an executive summary of one page, a coverage matrix of tools and checks, a table of observations on a selection of the requirements of a named and dated version of the MCP specification, and a framework map against the OWASP MCP Top 10 in its beta version, the OWASP API Security Top 10 2023 and the OWASP Top 10 for LLM Applications 2025. The client also receives a list of questions for its own team, a timeline of the test traffic, one retest of the reported findings within 30 days of the report and one round of written questions within 14 days of the report. The standard scope covers one MCP server at one endpoint address, at most 25 tools, at most 25 resources, resource templates and prompts in total, two test accounts and one environment. It excludes denial of service, load and stress testing, social engineering, review of source code and other MCP servers. A test does not certify that a server is safe, and it is not a compliance assessment.",
+      deliverable: "A report of findings, each with its severity, a CVSS vector, the affected target, a command that reproduces it, redacted evidence and a recommended fix. With it come an executive summary of one page, a coverage matrix of tools and checks, a table of observations on a selection of the requirements of a named and dated version of the MCP specification, and a framework map against the OWASP MCP Top 10 in its beta version, the OWASP API Security Top 10 2023 and the OWASP Top 10 for LLM Applications 2025. The client also receives a list of questions for its own team, a timeline of the test traffic and one round of written questions within 14 days of the report. One retest of the reported findings within 30 days of the report, on a day you choose in writing in advance. If you choose no day, the retest lapses. The standard scope covers one MCP server at one endpoint address, at most 25 tools, at most 25 resources, resource templates and prompts in total, two test accounts and one environment. It excludes denial of service, load and stress testing, social engineering, review of source code and other MCP servers. A test does not certify that a server is safe, and it is not a compliance assessment.",
     },
     {
       id: "agent-operations",
-      name: "Agent Operations",
+      name: "Agent operations",
       url: "https://turva.dev/services#agent-operations",
       price: "on request",
       summary: "On request. The work beyond readiness: the data path an agent acts on, and the decision envelope of permissions and thresholds that bounds what it may decide.",
@@ -119,7 +119,7 @@ export const SERVICES = {
     },
     {
       id: "mcp-server-design",
-      name: "MCP Server Design",
+      name: "MCP server design",
       url: "https://turva.dev/services#mcp-server-design",
       price: "on request",
       summary: "On request. Read-only discovery tools over Streamable HTTP. For public, non-sensitive data, no auth surface and no logging by default; auth and an audit trail follow the data and the misuse model.",
@@ -167,7 +167,7 @@ export const SERVICES = {
   // Added 2026-11-21 (Tek-886, Glama TDQS completeness): the contract terms and the sample report were only linked, so a
   // question about a clause or about what a report holds ended in a dead end. contract_terms mirrors every paragraph of the
   // ### subsections under ## Engagement terms of the /legal twin in worker.ts, byte for byte, and sample_report names the
-  // sections and the example findings of the /samples/audit-report twin. turva-worker/tools/verify.mts reads both pages and fails the run
+  // sections and the example findings of the /samples/audit-report twin. A release gate outside this repository reads both pages and fails the run
   // when a string here no longer occurs in them or a subsection has no key, so a change to either page fails the gate.
   contract_terms: {
     url: "https://turva.dev/legal",
@@ -389,7 +389,7 @@ export const CONTACT = {
   // Added 2026-11-21 (Tek-886): the privacy sections of the /legal twin in worker.ts, byte for byte except that a markdown
   // link [text](url) is reduced to text. Every section under ## Privacy is here (Tek-908): the two sections AI tools in
   // security work and Where the work runs were left out until then and a not_included field said so. This file is ASCII, so a
-  // character outside ASCII is written as an escape sequence. turva-worker/tools/verify.mts fails the run when a string here no longer
+  // character outside ASCII is written as an escape sequence. A release gate outside this repository fails the run when a string here no longer
   // occurs in the page, and when a section of the page has no key here.
   privacy: {
     url: "https://turva.dev/legal",
@@ -665,7 +665,7 @@ const pageOutput = z.strictObject({
   path: z.string().describe("The path that was read, as given."),
   status: z.number().describe("The HTTP status the site answered. Always a 2xx, because any other status is returned as a tool error."),
   content_type: z.string().describe("The Content-Type header the site answered with: text/markdown for a page, text/plain for llms.txt."),
-  markdown: z.string().describe("The text of the page as the site serves it to a request for text/markdown, at most 262144 bytes."),
+  markdown: z.string().describe("The text of the page as the site serves it to a request for text/markdown. At most 262144 bytes of the page source are read, and invalid bytes are replaced with U+FFFD, so the returned text can be longer than that."),
   bytes: z.number().describe("The size of that text in bytes."),
 });
 
@@ -675,7 +675,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a page the index links twice after its first section, and every link past the limit of 500 pages."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1014,7 +1014,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.16",
+  version: "1.15.17",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -2155,6 +2155,10 @@ export default {
           return refused;
         }
       }
+      // Legacy lane, first event of the SSE stream: MCP 2025-11-25 (Transports) says a server SHOULD open a stream with
+      // a priming event, but the legacy lane is the Agents SDK adapter, which writes that stream and sends the response
+      // itself as the first event. A reasoned exception, not an oversight: Tek-895 and project-do-not-fix.md say not to
+      // bypass the SDK in the Worker. test/wave4.test.ts pins the current first event so an SDK change is noticed.
       const handled = await withoutExceptionText(await createMcpHandler(() => createServer(env.SITE), {
         route: "/mcp",
         corsOptions: MCP_CORS,
