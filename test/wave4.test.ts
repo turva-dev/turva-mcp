@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import worker, { SERVICES, parsePageIndex } from "../src/index.ts";
 
 // Wave 1 of the 2026-12-06 outside read (K2, K3, K13, K16): each case except the legacy-lane pin failed
@@ -49,10 +49,22 @@ async function outputSchema(tool: string): Promise<any> {
 }
 const deliverable = (id: string): string => String(SERVICES.services.find((s) => s.id === id)!.deliverable);
 
-test("K2: the audit deliverable says each finding gets a fix instruction or the reason the gap is left open", () => {
+// Outside read 2026-12-07, SK15: Tek-317 promises a fix instruction for every finding, so the reason to leave a gap
+// open comes in addition to the fix and never in its place, as on the site's audit page.
+test("SK15: the audit deliverable gives every finding a fix instruction and the reason only in addition to it", () => {
   const text = deliverable("audit");
-  assert.match(text, /or the reason the gap is left open/);
-  assert.doesNotMatch(text, /a fix instruction for every finding/);
+  assert.match(text, /for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well/);
+  assert.doesNotMatch(text, /or the reason the gap is left open/);
+});
+
+// Outside read 2026-12-07, SK16: the README named five test files when there were six.
+test("SK16: the README names every test file under test/", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const line = readme.split("\n").find((l) => l.includes("which discovers the test files itself")) || "";
+  const files = readdirSync(new URL("./", import.meta.url)).filter((f) => f.endsWith(".test.ts")).sort();
+  assert.ok(files.length >= 6, `test files read: ${files.length}`);
+  for (const f of files) assert.ok(line.includes("`test/" + f + "`"), `README does not name test/${f}`);
+  assert.equal((line.match(/`test\/[^`]+\.test\.ts`/g) || []).length, files.length, "README names no file that is not there");
 });
 
 test("K3: the MCP server security test retest carries the day-you-choose term and the lapse", () => {

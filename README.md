@@ -189,7 +189,7 @@ npm run typecheck
 ```
 
 - `npm run dev` starts `wrangler dev` for a local copy of the Worker.
-- `npm test` runs `node --experimental-strip-types --test`, which discovers the test files itself. Today they are `test/catalog.test.ts`, `test/claims.test.ts`, `test/protocol.test.ts`, `test/ratelimit.test.ts` and `test/wave3.test.ts`.
+- `npm test` runs `node --experimental-strip-types --test`, which discovers the test files itself. Today they are `test/catalog.test.ts`, `test/claims.test.ts`, `test/protocol.test.ts`, `test/ratelimit.test.ts`, `test/wave3.test.ts` and `test/wave4.test.ts`.
 - `npm run typecheck` runs `tsc --noEmit` twice, once for `src` with `tsconfig.json` and once for `test` with `tsconfig.test.json`.
 - The two `overrides` in `package.json` are deliberate. One keeps `@hono/node-server` on a patched release, as [SECURITY.md](SECURITY.md) explains, and the other points every copy of the Workers types at the direct dependency. Run `npm ci` and `npm audit` again before removing any of them.
 
