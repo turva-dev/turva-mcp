@@ -9,7 +9,7 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-12-02 with `npm audit --omit=dev`, which
+None in the runtime tree. Checked 2026-12-08 with `npm audit --omit=dev`, which
 reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. The
 whole tree had held one advisory, GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which
 `miniflare` pulls in through wrangler. The advisory covers 8.0.0 to 8.22.2 and was in
