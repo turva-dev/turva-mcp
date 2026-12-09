@@ -1143,7 +1143,7 @@ test("P25: a downstream cancel on the relay branch reaches the upstream stream",
 });
 
 // The echo limits of the tool name and the argument keys (64 characters) now also cover the
-// Origin refusal text (the whole message is at most 96 characters) and the path of an
+// Origin refusal text (a longer message is cut at 96 characters plus "...") and the path of an
 // initialize issue. Not capped, and not covered here: the SDK's own protocol-version messages
 // and a string request id, which are echoed as sent.
 test("P26: the Origin and the initialize issue path are echoed only up to a limit", async () => {
@@ -1582,6 +1582,31 @@ test("P35: get_page refuses a path that is not a plain path on turva.dev, before
   const missing = await pageCall({ SITE: site }, {});
   assert.equal(missing.isError, true);
   assert.equal(calls.length, 0);
+});
+
+test("EGM read 2026-12-09 (n49, n12): a refused path names its own reason, not dot segments", () => {
+  // The URL parser percent-encodes these six characters, and the normal-form comparison refused them as a path
+  // "without dot segments". A space was refused as if it were not printable ASCII.
+  const encode = "path may hold a double quote, <, >, a backtick, { or } only percent-encoded";
+  for (const path of ['/x"y', "/x<y", "/x>y", "/x`y", "/x{y", "/x}y"]) {
+    const r = pageUrlFor(path);
+    assert.ok("refusal" in r && r.refusal === encode, JSON.stringify(path) + " names percent-encoding");
+  }
+  const space = pageUrlFor("/x y");
+  assert.ok("refusal" in space && space.refusal === "path may hold printable ASCII only, and a space or anything else must be percent-encoded", "a space is named");
+  // Controls: a dot segment keeps its own reason, and the percent-encoded forms pass.
+  const dot = pageUrlFor("/a/../b");
+  assert.ok("refusal" in dot && /without dot segments/.test(dot.refusal), "a dot segment keeps its reason");
+  for (const path of ["/x%22y", "/x%3Cy", "/x%3Ey", "/x%60y", "/x%7By", "/x%7Dy", "/x%20y"]) assert.ok("url" in pageUrlFor(path), path + " is accepted");
+  // A character only a newer URL parser encodes (^ on Node 26, not on every runtime the CI uses) is refused with the
+  // encoding reason where the parser changes it and accepted where it does not, so the refused set follows the runtime.
+  const caret = pageUrlFor("/x^y");
+  if (new URL("/x^y", "https://turva.dev").pathname === "/x^y") assert.ok("url" in caret, "^ is accepted where the parser keeps it");
+  else assert.ok("refusal" in caret && caret.refusal === "path must be a path on turva.dev in normal form, with every character the URL parser encodes percent-encoded", "^ names the encoding");
+  for (const path of ["/a/./b", "/%2e%2e/x", "/x/.%2E"]) {
+    const r = pageUrlFor(path);
+    assert.ok("refusal" in r && /without dot segments/.test(r.refusal), path + " keeps the dot-segment reason");
+  }
 });
 
 test("P36: get_page answers a status that is not 2xx, a redirect, a wrong type, a long answer, a dead site and a missing binding as tool errors", async () => {

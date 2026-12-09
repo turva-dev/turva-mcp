@@ -368,7 +368,7 @@ export const CONTACT = {
   first_reply: "Within one business day, in writing, by email or Signal. LinkedIn messages have no set reply time.",
   channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links.",
   how_to_start: [
-    "Email the domain you want read and the question you want answered. That is enough to start.",
+    "Email the domain you want read and the question you want answered. That is enough to start an audit.",
     "The audit uses public surfaces and needs no access. Production credentials are not requested.",
     "Write access to repositories is scoped per task.",
   ],
@@ -388,8 +388,8 @@ export const CONTACT = {
   },
   // Added 2026-11-21 (Tek-886): the privacy sections of the /legal twin in worker.ts, byte for byte except that a markdown
   // link [text](url) is reduced to text. Every section under ## Privacy is here (Tek-908): the two sections AI tools in
-  // security work and Where the work runs were left out until then and a not_included field said so. This file is ASCII, so a
-  // character outside ASCII is written as an escape sequence. A release gate outside this repository fails the run when a string here no longer
+  // security work and Where the work runs were left out until then and a not_included field said so. A character outside
+  // ASCII is written as the page writes it, such as the u-umlaut of Saarbruecken below. A release gate outside this repository fails the run when a string here no longer
   // occurs in the page, and when a section of the page has no key here.
   privacy: {
     url: "https://turva.dev/legal",
@@ -560,7 +560,7 @@ const servicesOutput = z.strictObject({
     delay: paragraphs("How dates in the written scope move and when the client can cancel."),
     continuity: paragraphs("What happens when the one person who runs turva.dev cannot work."),
     confidentiality: paragraphs("Confidentiality, non-disclosure agreements, data processing and access."),
-    liability: paragraphs("The limit of liability."),
+    liability: paragraphs("The limit of liability and turva.dev's business insurance."),
     intellectual_property: paragraphs("Who owns the deliverables and what turva.dev retains."),
     governing_law: paragraphs("The governing law and the court that resolves disputes."),
     updates: paragraphs("The Updates section of the legal page, which dates the terms and the engagements they apply to."),
@@ -595,10 +595,10 @@ const securityOutput = z.strictObject({
     result: z.string().optional().describe("The overall result as text, for a provider that reports passed categories instead of a number. Absent when a numeric score is given."),
     score: z.number().optional().describe("The numeric score, on the range given in scale. Absent when the provider reports a text result."),
     scale: z.string().optional().describe("The range of the score, written as low-high. Absent when there is no numeric score."),
-    note: z.string().optional().describe("What passed in full and where the points were lost. Absent when the provider adds no note."),
+    note: z.string().optional().describe("turva.dev's own summary of what passed in full and where the points were lost. Absent when there is no summary for that scan."),
     measured_at: z.string().describe("Date of this reading, YYYY-MM-DD. It can equal the top-level date."),
     url: z.string().describe("The provider's public report page for the domain."),
-  })).describe("Web-security scan results, one per provider and test."),
+  })).describe("Web and email security scan results, one per provider and test."),
   note: z.string().describe("Why turva.dev publishes the scan results of its own domain."),
 });
 
@@ -621,7 +621,7 @@ const contactOutput = z.strictObject({
   correspondence_languages: z.array(z.string().describe("An ISO 639-1 language code.")).describe("ISO 639-1 codes of the languages the correspondence is held in."),
   first_reply: z.string().describe("How soon the first reply comes and by which channels, and that LinkedIn has no set reply time."),
   channel_note: z.string().describe("Which channel suits which kind of message, and that there are no calls."),
-  how_to_start: z.array(z.string().describe("One step as a sentence.")).describe("The first steps to start an engagement, one per entry."),
+  how_to_start: z.array(z.string().describe("One step as a sentence.")).describe("The first steps to start an engagement, written for the agent-readiness audit, one per entry."),
   operator: z.strictObject({
     name: z.string().describe("The trading name of the business."),
     run_by: z.string().describe("The person who runs the business."),
@@ -664,7 +664,7 @@ const pageInput = z.strictObject({
 const pageOutput = z.strictObject({
   path: z.string().describe("The path that was read, as given."),
   status: z.number().describe("The HTTP status the site answered. Always a 2xx, because any other status is returned as a tool error."),
-  content_type: z.string().describe("The Content-Type header the site answered with: text/markdown for a page, text/plain for llms.txt."),
+  content_type: z.string().describe("The Content-Type header as the site sent it, parameters included: text/markdown for a page and text/plain for llms.txt, each with the charset parameter the site adds."),
   markdown: z.string().describe("The text of the page as the site serves it to a request for text/markdown. At most 262144 bytes of the page source are read, and invalid bytes are replaced with U+FFFD, so the returned text can be longer than that."),
   bytes: z.number().describe("The size of that text in bytes."),
 });
@@ -677,7 +677,7 @@ const pageIndexOutput = z.strictObject({
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
   skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages."),
   sections: z.array(z.strictObject({
-    title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog. Links that come before the first heading are listed under Index."),
+    title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
       path: z.string().describe("The path of the page on turva.dev. Pass it to get_page as it stands. Paths in the index today end in .md or have no extension and are served as text/markdown. A path is listed only when its form is one that get_page accepts."),
       title: z.string().describe("The title of the page as the index words it, at most 200 characters, or the page path when the title is empty."),
@@ -715,7 +715,8 @@ const READ_ONLY = {
 //   caller sends can reach a different origin, and this code never calls the global fetch.
 // - The request is a GET with two headers this code sets itself: Accept: text/markdown and CF-Connecting-IP. No
 //   header of the caller's request and no caller address is passed on.
-// - The path is checked by pageUrlFor: one slash first, printable ASCII, no backslash, query or fragment, and
+// - The path is checked by pageUrlFor: one slash first, printable ASCII with no space, no backslash, query or fragment,
+//   none of the characters " < > ` { } that the URL parser would percent-encode, and
 //   the URL parser must give back the same path unchanged under the origin https://turva.dev. A path with a
 //   scheme, userinfo or another host cannot start with a single slash, so it never gets that far.
 // - A redirect is not followed. The site's page redirects (trailing slash, letter case, retired paths) are 301
@@ -747,8 +748,11 @@ export function pageUrlFor(path: unknown): { url: URL } | { refusal: string } {
   if (!path.startsWith("/") || path.startsWith("//")) return { refusal: "path must start with a single slash" };
   for (const ch of path) {
     const code = ch.codePointAt(0)!;
-    if (code < 0x21 || code > 0x7e) return { refusal: "path may hold printable ASCII only, with anything else percent-encoded" };
+    if (code < 0x21 || code > 0x7e) return { refusal: "path may hold printable ASCII only, and a space or anything else must be percent-encoded" };
     if (ch === "\\" || ch === "?" || ch === "#") return { refusal: "path may not hold a backslash, a query string or a fragment" };
+    // EGM documentation read 2026-12-09 (n49): the URL parser percent-encodes these, so the comparison below refused
+    // them as a path "without dot segments", which named the wrong reason.
+    if ('"<>`{}'.includes(ch)) return { refusal: "path may hold a double quote, <, >, a backtick, { or } only percent-encoded" };
   }
   let url: URL;
   try {
@@ -757,7 +761,12 @@ export function pageUrlFor(path: unknown): { url: URL } | { refusal: string } {
     return { refusal: "path is not a valid path" };
   }
   if (url.origin !== SITE_ORIGIN || url.pathname !== path || url.search !== "" || url.hash !== "") {
-    return { refusal: "path must be a path on turva.dev in normal form, without dot segments" };
+    // QA of 2026-12-10: a newer URL parser also percent-encodes ^ (Node 26 does, and the set can grow), so the reason
+    // names dot segments only when the path holds one and otherwise names the encoding. The refused set is unchanged.
+    const dotted = path.split("/").some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment));
+    return { refusal: dotted
+      ? "path must be a path on turva.dev in normal form, without dot segments"
+      : "path must be a path on turva.dev in normal form, with every character the URL parser encodes percent-encoded" };
   }
   return { url };
 }
@@ -856,7 +865,7 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
     return pageError(`The site answered ${res.status} for ${shownPath} with a content type that is neither text/markdown nor text/plain, so there is no markdown to return.`);
   }
   // A timeout or a broken stream can end the read after the headers arrived, so the read is inside its own catch and the
-  // caller gets the same fixed error as for a site that did not answer, with nothing of the internal message.
+  // caller gets a fixed error of its own, that the answer could not be read to the end, with nothing of the internal message.
   let body: Uint8Array | undefined;
   try {
     body = await readCappedBody(res, PAGE_BODY_MAX_BYTES);
@@ -1014,8 +1023,8 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.22",
-  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, own-domain agent-readiness and web-security scan evidence, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. No authentication, no write operations.",
+  version: "1.15.23",
+  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
     { src: "https://turva.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
@@ -1026,7 +1035,7 @@ const SERVER_INFO = {
 // Each tool description repeats the routing to its neighbours, and this says it once for a
 // client that reads server/discover, or initialize on the 2025-era lane, before it lists the
 // tools.
-const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles behind every engagement and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. get_page_index always sends one request to turva.dev, and get_page sends one for an accepted path and none for a refused path; neither reaches any other host. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com itself.";
+const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. get_page_index always sends one request to turva.dev, and get_page sends one for an accepted path and none for a refused path; neither reaches any other host. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
 
 function createServer(site?: SiteBinding): McpServer {
   const server = new McpServer(
@@ -1059,7 +1068,7 @@ function createServer(site?: SiteBinding): McpServer {
     "get_services",
     {
       title: "Service catalog and pricing",
-      description: "Returns turva.dev's service catalog with prices, the working terms of an engagement, the contract terms of the legal page and an outline of the published sample audit report. Use this when a user asks what turva.dev offers or costs, what access an engagement needs, what the contract says or what a delivered report contains. Start here too when a user asks in general what turva.dev does. For the principles behind every engagement use get_principles, and for who runs turva.dev, how to reach it and how personal data is handled use get_contact. It makes no network request: the data is compiled into the server, is the same on every call and changes only on deploy. The contract terms are quoted in full, not summarized.",
+      description: "Returns turva.dev's service catalog with prices, the working terms of an engagement, the contract terms of the legal page and an outline of the published sample audit report. Use this when a user asks what turva.dev offers or costs, what access an engagement needs, what the contract says or what a delivered report contains. Start here too when a user asks in general what turva.dev does. For the standing principles use get_principles, and for who runs turva.dev, how to reach it and how personal data is handled use get_contact. It makes no network request: the data is compiled into the server, is the same on every call and changes only on deploy. The contract terms are quoted in full, not summarized.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: servicesOutput,
@@ -1082,7 +1091,7 @@ function createServer(site?: SiteBinding): McpServer {
   server.registerTool(
     "get_security_evidence",
     {
-      title: "Web-security scan evidence",
+      title: "Web and email security scan evidence",
       description: "Returns the security scan results for turva.dev's own domain from Hardenize and two Internet.nl tests, one for the website and one for its mail, covering HTTPS, DNSSEC, RPKI, IPv6 and email authentication. Use this when a user asks how turva.dev's own domain is secured or configured. For the agent-readiness score use get_agent_readiness, and when a user asks for evidence in general, call both. It makes no network request and runs no scan: the results are compiled into the server, are the same on every call and change only on deploy. Each scan carries its own date and a link to the provider's public report, so check the date before you quote a result.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
@@ -1095,7 +1104,7 @@ function createServer(site?: SiteBinding): McpServer {
     "get_principles",
     {
       title: "Engagement principles",
-      description: "Returns the four principles turva.dev applies to every engagement, each with its reason: async-only, least access, each fix checked with a scanner or a direct test, and open and verifiable. Use this when a user asks what turva.dev stands by or why it works the way it does, for example why an engagement runs in writing, with no calls and no calendar links. For an engagement's terms and prices use get_services, and to start one use get_contact. It makes no network request: the principles are compiled into the server, are the same on every call and change only on deploy. They state the policy for every engagement, not the terms of a particular one.",
+      description: "Returns turva.dev's four principles, each with its reason: async-only, least access, each fix checked with a scanner or a direct test, and open and verifiable. Use this when a user asks what turva.dev stands by or why it works the way it does, for example why an engagement runs in writing, with no calls and no calendar links. For an engagement's terms and prices use get_services, and to start one use get_contact. It makes no network request: the principles are compiled into the server, are the same on every call and change only on deploy. Async-only and open and verifiable hold for every engagement. Least access and the fix check are written for the agent-readiness audit, and get_services gives the access an engagement needs and the terms of the services.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: principlesOutput,
@@ -1107,7 +1116,7 @@ function createServer(site?: SiteBinding): McpServer {
     "get_contact",
     {
       title: "Contact and operator details",
-      description: "Returns who runs turva.dev, how to reach it and how it handles personal data: the operator's legal and business details, the contact channels with their reply times, the first steps to start an engagement, and the privacy sections of the legal page quoted in full. Use this when a user asks who is behind turva.dev, for its legal details, how to contact it or start an audit, or how personal data is handled. For the services, prices, the access an engagement needs and the contract terms use get_services. It makes no network request and sends no message for the user: the data is compiled into the server, is the same on every call and changes only on deploy. Engagements run in writing, so the result offers no call or meeting booking.",
+      description: "Returns who runs turva.dev, how to reach it and how it handles personal data: the operator's legal and business details, the contact channels with their reply times, the first steps to start an engagement, and the privacy sections of the legal page quoted in full, with links reduced to their text. Use this when a user asks who is behind turva.dev, for its legal details, how to contact it or start an audit, or how personal data is handled. For the services, prices, the access an engagement needs and the contract terms use get_services. It makes no network request and sends no message for the user: the data is compiled into the server, is the same on every call and changes only on deploy. Engagements run in writing, so the result offers no call or meeting booking.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: contactOutput,
@@ -1233,11 +1242,11 @@ function withSecurityHeaders(res: Response): Response {
   // There is nothing on a response worth exposing once mcp-session-id is gone, and a header
   // that declares nothing is still a declared surface, so it is removed rather than emptied.
   if (headers.get("access-control-expose-headers") === "") headers.delete("access-control-expose-headers");
-  // RFC 9110 requires an Allow header on a 405, and the handler's own 405 for GET and DELETE
+  // RFC 9110 requires an Allow header on a 405, and the handler's own 405 for GET, HEAD, PUT, PATCH and DELETE
   // has none. It names the methods the preflight advertises, from the same list.
   if (res.status === 405) headers.set("Allow", MCP_CORS.methods);
   // HTTP-04 (Astra audit 2026-09-26): a GET/DELETE 405 or an unmatched-method 404 on this
-  // route carried no Cache-Control at all, so a shared cache was free to decide for itself
+  // route (the SDK of that day; the pinned SDK answers PUT and PATCH with 405 too) carried no Cache-Control at all, so a shared cache was free to decide for itself
   // how long to keep an error that has nothing static about it.
   if (res.status === 404 || res.status === 405) headers.set("Cache-Control", "no-store");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
@@ -1493,8 +1502,8 @@ export async function withoutExceptionText(res: Response): Promise<Response> {
 // http://turva.dev and https://turva.dev:8443 are serialized origins and stay accepted (see the
 // comment on MCP_ALLOWED_ORIGIN_HOSTNAMES). The message text is the SDK's own.
 // The refusal text echoes the caller's Origin, which the platform allows to be several
-// kilobytes. The whole message is therefore capped at 96 characters: a longer one is cut at 96
-// and ends in "...". With the 23 character prefix "Invalid Origin header: " that lets 73 of
+// kilobytes. A longer message is therefore cut at 96 characters and ends in "...", 99 characters
+// in all. With the 23 character prefix "Invalid Origin header: " that lets 73 of
 // the caller's characters through whole. The status and code are unchanged, and so is the
 // message of every Origin short enough to fit.
 const MAX_ORIGIN_ERROR_MESSAGE_LENGTH = 96;
@@ -1669,7 +1678,7 @@ function unknownToolError(modern: boolean, id: string | number, toolName: string
 // request schema (no name, or arguments that are a string, a list or null) was answered -32602
 // with the schema library's issue list as the message, 213 to 300 characters over several
 // lines, on both lanes. initialize answers the same class with the path of the first issue
-// alone (invalidParamsReason below), and this gives tools/call the same plain form. The SDK
+// alone (invalidParamsReason above), and this gives tools/call the same plain form. The SDK
 // still decides what fails, so the accepted set does not move: only the message of that one
 // answer is replaced. The legacy lane answers as an event stream and the 2026-07-28 lane as
 // JSON, and both are read.
