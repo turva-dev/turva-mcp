@@ -1023,7 +1023,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.23",
+  version: "1.15.24",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1919,8 +1919,10 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
     // and a result or an error member, is not a request and reaches the SDK, so the depth limit
     // that covers params covers these two members the same way. The refusal is the same plain
     // 400 with a fixed message and no data field; a response nested within the limit passes
-    // unchanged.
-    if (isPlainObject(body) && typeof body.method !== "string") {
+    // unchanged. Security audit 2026-12-10 (X-33159dc58d): the limits apply whether or not the
+    // body also carries a string method, because a request that carries a result or an error
+    // member reached the SDK with both members unbounded.
+    if (isPlainObject(body)) {
       for (const member of ["result", "error"] as const) {
         if (nestsDeeperThan(body[member], MAX_PARAMS_DEPTH)) {
           return mcpError(modern, 400, -32600, `Invalid Request: ${member} is nested more than ${MAX_PARAMS_DEPTH} levels deep`);
@@ -1928,6 +1930,23 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
         if (holdsMoreKeysThan(body[member], MAX_PARAMS_KEYS)) {
           return mcpError(modern, 400, -32600, `Invalid Request: ${member} holds more than ${MAX_PARAMS_KEYS} object keys`);
         }
+      }
+    }
+    // Security audit 2026-12-10 (F-d6b36d2dc0): a body that is not a well-formed request
+    // envelope (jsonrpc other than "2.0", or a client response that also carries params) skips
+    // the branch below that bounds params, so the same depth and key limits are applied to its
+    // params here. The SDK rejects such a body before it reads params (measured 2026-12-10, at
+    // most about 6 ms at 7 500 keys), so this is a bound kept in the Worker rather than a fix of
+    // a measured cost. The answer is the plain 400 with -32600 and carries a readable id, as the
+    // SDK's own answer to a wrong jsonrpc value does.
+    if (isPlainObject(body) && !(body.jsonrpc === "2.0" && typeof body.method === "string"
+      && (typeof body.id === "string" || Number.isSafeInteger(body.id)))) {
+      const readableId = isReadableRequestId(body.id) ? body.id : undefined;
+      if (nestsDeeperThan(body.params, MAX_PARAMS_DEPTH)) {
+        return mcpError(modern, 400, -32600, `Invalid Request: params are nested more than ${MAX_PARAMS_DEPTH} levels deep`, readableId);
+      }
+      if (holdsMoreKeysThan(body.params, MAX_PARAMS_KEYS)) {
+        return mcpError(modern, 400, -32600, `Invalid Request: params hold more than ${MAX_PARAMS_KEYS} object keys`, readableId);
       }
     }
     // C3 finding 5 (MCP protocol test 2026-11-22): a request whose method is missing or not a
