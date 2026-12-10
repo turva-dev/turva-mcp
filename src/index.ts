@@ -218,7 +218,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-04",
+      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-10",
     ],
   },
   sample_report: {
@@ -443,9 +443,9 @@ export const CONTACT = {
       "The record is kept for 24 months from the latest contact. A company that asks not to be contacted stays on an exclusion list for as long as that request stands. An objection at any time stops further contact.",
     ],
     ai_tools: [
-      "The AI tool used in the work is Claude, apart from security work, which uses GLM 5.3 as the section AI tools in security work describes. Security work means active security testing, the MCP server security test and, in an audit, the internet.nl tests, the published security scans and the security headers of the client's domain. Writing and checking the report section on security work is security work too.",
+      "By default the AI tool used in the work is Claude, apart from security work, which uses GLM 5.3 as the section AI tools in security work describes. Security work means active security testing, the MCP server security test and, in an audit, the internet.nl tests, the published security scans and the security headers of the client's domain. Writing and checking the report section on security work is security work too.",
       "Security headers are the response headers that set a browser security policy: Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy and Cross-Origin-Resource-Policy, together with the report-only forms of those that have one. In an MCP server security test, GLM 5.3 fills in and checks the whole report on a fixed template from turva.dev that holds no client material. The test's scripted walkthrough uses no AI model.",
-      "In the rest of an audit, client material, including what is read from a client's public site, is processed only through the Anthropic API. The engagement agreement can name another route for part of the work at the client's request, such as Claude through Amazon Bedrock. That exception does not apply to security work. The recorded questions of an audit are put to the assistants named in the written scope in anonymous sessions. They contain only the public product name and the question text, never client material.",
+      "In the rest of an audit, client material, including what is read from a client's public site, is processed only through the Anthropic API. If the client asks for it, the engagement agreement can instead have GLM 5.3 through Melious AI GmbH process all client material in the engagement, on the terms the section AI tools in security work describes. The recorded questions of an audit are put to the assistants named in the written scope in anonymous sessions. They contain only the public product name and the question text, never client material.",
       "The API is used on Anthropic's commercial terms. Anthropic's data processing addendum and the standard contractual clauses named under International transfers apply.",
       "Anthropic's retention article says that for the Anthropic API it deletes inputs and outputs within 30 days of receipt or generation. The exceptions it names are a service with longer retention, a different agreement, enforcement of its Usage Policy and the law. The same article says that inputs and outputs its systems flag under its Usage Policy are kept for up to two years, and their trust and safety classification scores for up to seven years. Feedback sent to it is kept for five years. It also names limited retention for the safety review of the models it calls covered models.",
       "For client work, the AI tool is instructed to work only in the client's own folder inside the virtual machine described under Where the work runs. The folder holds only the files the task needs. Credentials are held in an encrypted vault and read by scripts at runtime, so no secret sits in a file.",
@@ -457,7 +457,7 @@ export const CONTACT = {
       "Melious has stated in writing that it runs GLM 5.3 on its own hardware in the facilities of DataCrunch Oy in Finland. The agreement names that hardware and Melious's own hardware at OVH SAS in France as the hardware its zero retention clause covers. For processing on that hardware, the agreement states that inputs and outputs are processed only in volatile memory and are not stored, logged or used for training. The exceptions are processing that the law requires and operational metadata such as time stamps, the model used and token counts.",
       "Anything stored with Melious's own storage functions, which this work does not use, falls under the same exceptions. The agreement allows Melious to forward data to other providers when its capacity is short. turva.dev's Melious account and the API key it uses are limited to Melious's own route, and Melious states that this stops the forwarding.",
       "The test requests themselves are sent from the virtual machine, and Melious does not send them. Web test requests go through Burp Suite Professional. turva.dev switches off Burp's own AI features, so no test data goes to PortSwigger's AI service.",
-      "A check the model declines or does not complete is reported as not tested. The signed authorization repeats this. No other model route, such as Claude through the Anthropic API or Amazon Bedrock, is used for security work.",
+      "A check the model declines or does not complete is reported as not tested. The signed authorization repeats this. Security work uses no other model route, such as Claude through the Anthropic API.",
     ],
     where_the_work_runs: [
       "Work agreed with a client runs in a virtual machine kept apart from the rest of turva.dev's workstation, in a folder of its own for each client. No credentials for turva.dev's site, repositories or publishing are stored in that virtual machine. The AI tool's connectors that could write to them are blocked there by rules in the tool's settings. Each client session is instructed to check at the start that they are still blocked.",
@@ -470,7 +470,7 @@ export const CONTACT = {
     providers: [
       "No data is sold. Client material and correspondence reach only the providers needed for the work.",
       "Cloudflare, Inc. in the United States hosts the site. Proton AG in Switzerland provides email. Synology Inc. in Taiwan provides the encrypted cloud backup storage, in its Frankfurt region in Germany.",
-      "Anthropic Ireland, Limited is the contracting party for Claude, and data can be transferred to Anthropic, PBC in the United States. Melious AI GmbH in Germany provides GLM 5.3, the model used in security work. Melious states that it runs the model on its own hardware at DataCrunch Oy in Finland. Its agreement names its own OVH SAS hardware in France.",
+      "Anthropic Ireland, Limited is the contracting party for Claude, and data can be transferred to Anthropic, PBC in the United States. Melious AI GmbH in Germany provides GLM 5.3, the model used in security work and, when the client asks for it, in all of an engagement's work with client material. Melious states that it runs the model on its own hardware at DataCrunch Oy in Finland. Its agreement names its own OVH SAS hardware in France.",
       "Signal Messenger LLC in the United States carries messages sent over Signal. LinkedIn Ireland Unlimited Company, part of Microsoft, carries messages sent over LinkedIn. Masto.host in Portugal hosts the Mastodon server social.turva.dev and carries messages sent over Mastodon. The server's data is stored in France. A card payment made through a payment link is processed by Stripe.",
       "The audit's scanner, isitagentready.com, receives only the public address under test from turva.dev, reads the public site at that address itself and sees the connection data of the request. The footer of isitagentready.com links Cloudflare's privacy policy.",
       "For an audit, internet.nl receives the domain under test, and turva.dev uses it as an ordinary user and not as a processor. internet.nl has its own privacy statement. It stores the tested domain, shows the result at a permanent link and can list the domain in its Hall of Fame, and turva.dev cannot remove the stored result itself. Its privacy statement treats domain names as public data and takes requests about personal data. Its email test checks secure connections to mail servers, which can be the email provider's servers. turva.dev runs the internet.nl tests on a client's domain only with the client's written permission.",
@@ -490,7 +490,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-04",
+      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-10",
     ],
   },
 } as const;
@@ -1023,7 +1023,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.24",
+  version: "1.15.25",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

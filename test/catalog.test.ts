@@ -330,6 +330,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     assert.match(text, /The terms apply to engagements started on or after the Terms date below/);
     // 2026-12-04 (workspace audit E4, Tek-950): the readability release changed the terms and privacy text, so both dates moved to 2026-12-04.
     assert.match(text, /\*\*Terms last updated:\*\* 2026-12-04/);
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-04/);
+    // 2026-12-10 (Tek-989): the AI tools and Providers paragraphs of the privacy section dropped the Amazon Bedrock route, so the Privacy date moved.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-10/);
   }
 });
