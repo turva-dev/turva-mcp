@@ -818,15 +818,21 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
   if ("refusal" in target) return pageError(`Refused: ${target.refusal}.`);
   if (site === undefined) return pageError(`${tool} is not available on this deployment: the site binding is missing.`);
   let res: Response;
+  const signal = AbortSignal.timeout(PAGE_TIMEOUT_MS);
   try {
     res = await site.fetch(new Request(target.url.href, {
       method: "GET",
       headers: { Accept: "text/markdown", "CF-Connecting-IP": SITE_CLIENT_ADDRESS },
       redirect: "manual",
-      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+      signal,
     }));
-  } catch {
-    return pageError(`The site did not answer ${target.url.pathname} within ${PAGE_TIMEOUT_MS / 1000} seconds.`);
+  } catch (error) {
+    // Only a real timeout is reported as one. Any other thrown error (a network failure, a binding fault) gets its own
+    // message, and the thrown error's text is never passed on.
+    const timedOut = signal.aborted || (error instanceof Error && error.name === "TimeoutError");
+    return pageError(timedOut
+      ? `The site did not answer ${target.url.pathname} within ${PAGE_TIMEOUT_MS / 1000} seconds.`
+      : `The site could not be reached for ${target.url.pathname}: the request failed before any answer arrived.`);
   }
   const shownPath = target.url.pathname;
   if (res.status >= 300 && res.status < 400) {
@@ -1023,7 +1029,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.25",
+  version: "1.15.26",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

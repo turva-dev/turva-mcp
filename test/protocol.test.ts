@@ -1655,8 +1655,13 @@ test("P36: get_page answers a status that is not 2xx, a redirect, a wrong type, 
   assert.match(brokenText, /could not be read to the end/);
   assert.doesNotMatch(brokenText, /stream broke/);
   // A site that cannot be reached, and a deployment without the binding.
-  const dead = { async fetch(): Promise<Response> { throw new Error("connection refused"); } };
+  // A real timeout (the abort the signal raises) is reported as a timeout, and any other thrown error is not.
+  const dead = { async fetch(): Promise<Response> { throw new DOMException("The operation timed out.", "TimeoutError"); } };
   assert.match(await errorText({ SITE: dead }), /did not answer \/guides\/llms-txt within 8 seconds/);
+  const refused = { async fetch(): Promise<Response> { throw new Error("connection refused"); } };
+  const refusedText = await errorText({ SITE: refused });
+  assert.match(refusedText, /could not be reached for \/guides\/llms-txt/);
+  assert.doesNotMatch(refusedText, /within 8 seconds|connection refused/, "a non-timeout failure is not called a timeout and leaks nothing");
   assert.match(await errorText({}), /site binding is missing/);
   // The refusal never echoes a caller-chosen path that was refused.
   assert.doesNotMatch(await errorText({ SITE: dead }, "/guides/llms-txt"), /connection refused/, "an internal error message is not passed on");
@@ -1893,10 +1898,13 @@ test("P41: get_page_index refuses an argument and answers a status that is not 2
   assert.match(await errorText({ SITE: empty.site }), /answered 200 for \/llms\.txt, but the index lists no page of turva\.dev/);
   const foreign = mockSite(() => markdownAnswer("## Away\n- [x](https://evil.example/x.md)\n", "text/plain"));
   assert.match(await errorText({ SITE: foreign.site }), /lists no page/);
-  const dead = { async fetch(): Promise<Response> { throw new Error("connection refused"); } };
+  const dead = { async fetch(): Promise<Response> { throw new DOMException("The operation timed out.", "TimeoutError"); } };
   const deadText = await errorText({ SITE: dead });
   assert.match(deadText, /did not answer \/llms\.txt within 8 seconds/);
-  assert.doesNotMatch(deadText, /connection refused/);
+  const refused = { async fetch(): Promise<Response> { throw new Error("connection refused"); } };
+  const refusedText = await errorText({ SITE: refused });
+  assert.match(refusedText, /could not be reached for \/llms\.txt/);
+  assert.doesNotMatch(refusedText, /within 8 seconds|connection refused/);
   assert.match(await errorText({}), /get_page_index is not available on this deployment: the site binding is missing/);
   // The tool reads no input: any argument is refused before the site is called, like on the five tools with compiled data.
   const { site, calls } = mockSite(() => markdownAnswer(LLMS_FIXTURE, "text/plain"));
