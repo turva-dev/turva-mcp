@@ -187,7 +187,7 @@ export const SERVICES = {
       "Payment is due within fourteen days of the invoice date unless agreed otherwise in writing. Late-payment interest follows Finnish law. Payment does not depend on an outside scanner's result.",
     ],
     cancellation_and_refunds: [
-      "An engagement canceled before its agreed written kickoff is not charged, and anything already paid for it is refunded in full. Cancellation after the agreed written kickoff is charged for the work already delivered, as set out below.",
+      "An engagement canceled before its agreed written kickoff is not charged, and anything already paid for it is refunded in full. Cancellation after the agreed written kickoff is charged for the work already delivered.",
       "For advisory, if you are not satisfied with the first month, you can end the retainer by email sent during the first month, up to the day before the second month starts. The retainer then ends when the first month ends, and the second and third months are not charged. Notice given in the second or third month ends the retainer at the end of the three-month minimum, and the months up to that end are charged. After the minimum, notice ends it at the end of the current month.",
       "A fixed-price service or the correction add-on is charged by the share of listed parts or fixes delivered. The active security testing add-on and an MCP server security test are charged by the share of their agreed written scope delivered. Work billed by the day is charged by the hours worked, in half-hour steps. For MCP server design and agent operations the written scope states the share of each phase. A remedy under Delay or Continuity takes precedence over this share.",
       "A refund is paid within fourteen days of the cancellation or of the missed deadline that triggers it.",
@@ -394,7 +394,7 @@ export const CONTACT = {
   privacy: {
     url: "https://turva.dev/legal",
     overview: [
-      "The site does not use analytics cookies, tracking pixels or third-party scripts. Cookies are described under Cookies below.",
+      "The site does not use analytics cookies, tracking pixels or third-party scripts.",
     ],
     roles: [
       "turva.dev is the controller of the personal data it collects for its own business: correspondence, invoicing and the outreach records described below. The lawful basis is the contract for engagement data and a legal obligation for accounting records.",
@@ -404,9 +404,9 @@ export const CONTACT = {
       "When an engagement gives turva.dev access to personal data a client controls, turva.dev is the client's processor and handles that data only on the client's written instructions.",
     ],
     server_logs: [
-      "Cloudflare, the hosting provider, records standard request logs, including IP address, user agent and requested path. The site's own Worker logs are kept for at most seven days, the longest retention Cloudflare offers for them.",
+      "Cloudflare records standard request logs, including IP address, user agent and requested path. The site's own Worker logs are kept for at most seven days, the longest retention Cloudflare offers for them.",
       "When turva.dev analyzes a traffic spike, it reads the addresses behind it from Cloudflare's analytics. On the Pro plan this site uses, Cloudflare's security analytics documentation gives up to 31 days of both security analytics and security events. The site's rate limits count requests per IP address (the /64 prefix for IPv6) inside Cloudflare, and turva.dev does not store those counts. The analysis it saves keeps the network operator and the request counts without the addresses.",
-      "Analyses saved before 25 September 2026 also held addresses, which were removed on 25 September 2026. A private version-history copy of those earlier versions is removed when the backup rotation described below replaces the corresponding backup, within 16 weeks at most.",
+      "Analyses saved before 25 September 2026 also held addresses, which were removed on 25 September 2026. A private version-history copy of those earlier versions is removed when the backup rotation described below replaces the corresponding backup, within 16 weeks.",
       "Cloudflare's own processing follows its privacy policy.",
       "The llms.txt validator fetches up to two documents from the site you name, with new requests that do not pass on the headers of your request. Cloudflare's HTTP headers documentation says that when that site is not on Cloudflare, the Worker controls the CF-Connecting-IP and X-Real-IP headers. The validator sets both to the fixed address 2a06:98c0:3600::103, which that documentation names for a Worker's requests to another Cloudflare zone.",
       "On 22 October 2026 turva.dev measured the two requests the validator made to one test site outside Cloudflare, as that site recorded them. Both carried the fixed address in CF-Connecting-IP. Neither carried X-Real-IP or X-Forwarded-For, and no header held the IP address of the person who ran the test. The connection came from a Cloudflare address.",
@@ -428,18 +428,17 @@ export const CONTACT = {
     ],
     client_material: [
       "Client material, including findings, evidence and test credentials, is stored only on systems needed for the work. Unless the law requires retention, it is deleted from them within thirty days of the engagement closing. The engagement closes on the day the last deliverable, any retest included, is delivered. When no retest is requested, or a requested retest lapses or is not carried out, it closes 90 days after the last deliverable was delivered.",
-      "For example, when the last deliverable arrives on 1 March and no retest is requested, the engagement closes on 30 May. The material is then deleted from the working systems by 29 June, about 120 days after delivery, and has left every backup by 19 October.",
+      "For example, when the last deliverable arrives on 1 March and no retest is requested, the engagement closes on 30 May. The material is then deleted from the working systems by 29 June, and has left every backup by 19 October.",
       "An engagement canceled before its agreed written kickoff, or after kickoff and before any delivery, closes 90 days after the cancellation. An engagement canceled after a partial delivery closes 90 days after the last deliverable was delivered, or on the day of the cancellation if that is later.",
-      "The file backups on turva.dev's own network storage keep earlier versions of a file for up to 30 days and snapshots for up to 11 weeks. The encrypted cloud backup of that storage keeps its versions for up to 11 weeks. Disk images of the workstation, which include the virtual machine's disk file, are kept for up to 14 weeks, plus up to 14 days in the snapshots of the storage that holds them.",
-      "One encrypted disk kept off site holds only turva.dev's own keys and passwords, never client material, and is not part of this rotation. Every other backup, version history included, is removed within 16 weeks. A backup is restored only to recover material that was lost or damaged during the engagement, and never for any other purpose. Deleted client material has left every backup within 16 weeks of its deletion at most.",
-      "Client material is not committed to the private GitHub repository that keeps the version history of turva.dev's own notes. Earlier versions of client files exist only inside the backups and leave with them when the rotation replaces them.",
-      "The cloud backup is encrypted on turva.dev's own network storage before it is uploaded.",
+      "The file backups on turva.dev's own network storage keep earlier versions of a file for up to 30 days and snapshots for up to 11 weeks. The cloud backup, encrypted on turva.dev's own network storage before upload, keeps its versions for up to 11 weeks. Disk images of the workstation, which include the virtual machine's disk file, are kept for up to 14 weeks, plus up to 14 days in the snapshots of the storage that holds them.",
+      "One encrypted disk kept off site holds only turva.dev's own keys and passwords, never client material, and is not part of this rotation. Every other backup, version history included, is removed within 16 weeks. A backup is restored only to recover material that was lost or damaged during the engagement, and never for any other purpose. Deleted client material has left every backup within 16 weeks of its deletion.",
+      "Client material is not committed to the private GitHub repository that keeps the version history of turva.dev's own notes. Earlier versions of client files exist only inside the backups.",
     ],
     public_site_briefs: [
       "When turva.dev measures a company's public website and sends a brief, turva.dev publishes the brief at an unlisted address. It holds public-site observations and the method used, not privately shared material. The address is not indexed or linked elsewhere. A brief is removed on request and expires no later than 400 days after its latest publication.",
     ],
     outreach_records: [
-      "When turva.dev writes to a company, it records the company, the business contact it wrote to, the public page where that contact was found and the date. Keeping it stops the same company from being contacted twice and lets the promised rescan be sent. The lawful basis is legitimate interest, and the record is shown or removed on request.",
+      "When turva.dev writes to a company, it records the company, the business contact it wrote to, the public page where that contact was found and the date. Keeping it stops the same company from being contacted twice and lets the promised rescan be sent. The lawful basis is legitimate interest.",
       "The record is kept for 24 months from the latest contact. A company that asks not to be contacted stays on an exclusion list for as long as that request stands. An objection at any time stops further contact.",
     ],
     ai_tools: [
@@ -448,7 +447,7 @@ export const CONTACT = {
       "In the rest of an audit, client material, including what is read from a client's public site, is processed only through the Anthropic API. If the client asks for it, the engagement agreement can instead have GLM 5.3 through Melious AI GmbH process all client material in the engagement, on the terms the section AI tools in security work describes. The recorded questions of an audit are put to the assistants named in the written scope in anonymous sessions. They contain only the public product name and the question text, never client material.",
       "The API is used on Anthropic's commercial terms. Anthropic's data processing addendum and the standard contractual clauses named under International transfers apply.",
       "Anthropic's retention article says that for the Anthropic API it deletes inputs and outputs within 30 days of receipt or generation. The exceptions it names are a service with longer retention, a different agreement, enforcement of its Usage Policy and the law. The same article says that inputs and outputs its systems flag under its Usage Policy are kept for up to two years, and their trust and safety classification scores for up to seven years. Feedback sent to it is kept for five years. It also names limited retention for the safety review of the models it calls covered models.",
-      "For client work, the AI tool is instructed to work only in the client's own folder inside the virtual machine described under Where the work runs. The folder holds only the files the task needs. Credentials are held in an encrypted vault and read by scripts at runtime, so no secret sits in a file.",
+      "For client work, the AI tool is instructed to work only in the client's own folder inside the virtual machine. The folder holds only the files the task needs. Credentials are held in an encrypted vault and read by scripts at runtime, so no secret sits in a file.",
       "The one exception is a client's test credentials for active security testing or the MCP server security test. They are made available to the test run in the virtual machine only during the test or retest window and are removed from it when that window ends. A copy can remain in the workstation's disk images until the rotation described under Client material replaces them.",
       "In an audit the tools read what the client's site and API serve publicly. A test account is used only when the client names it in writing and the written scope states what it allows. In active security testing and the MCP server security test the tools send test traffic only to the targets named in the client's signed authorization. Material a client wants excluded from AI tooling is named in the non-disclosure agreement and excluded.",
     ],
@@ -1029,7 +1028,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.26",
+  version: "1.15.27",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
