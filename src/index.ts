@@ -70,7 +70,7 @@ export const SERVICES = {
     {
       id: "advisory",
       name: "Advisory",
-      url: "https://turva.dev/services#advisory",
+      url: "https://turva.dev/services#ongoing-advisory",
       price: 3000,
       unit: "month",
       minimum_commitment: "3 months",
@@ -187,7 +187,7 @@ export const SERVICES = {
       "Payment is due within fourteen days of the invoice date unless agreed otherwise in writing. Late-payment interest follows Finnish law. Payment does not depend on an outside scanner's result.",
     ],
     cancellation_and_refunds: [
-      "An engagement canceled before its agreed written kickoff is not charged, and anything already paid for it is refunded in full. Cancellation after the agreed written kickoff is charged for the work already delivered.",
+      "An engagement canceled before its agreed written kickoff is not charged, and anything already paid for it is refunded in full. Cancellation after the agreed written kickoff is charged for the work already delivered, as set out below.",
       "For advisory, if you are not satisfied with the first month, you can end the retainer by email sent during the first month, up to the day before the second month starts. The retainer then ends when the first month ends, and the second and third months are not charged. Notice given in the second or third month ends the retainer at the end of the three-month minimum, and the months up to that end are charged. After the minimum, notice ends it at the end of the current month.",
       "A fixed-price service or the correction add-on is charged by the share of listed parts or fixes delivered. The active security testing add-on and an MCP server security test are charged by the share of their agreed written scope delivered. Work billed by the day is charged by the hours worked, in half-hour steps. For MCP server design and agent operations the written scope states the share of each phase. A remedy under Delay or Continuity takes precedence over this share.",
       "A refund is paid within fourteen days of the cancellation or of the missed deadline that triggers it.",
@@ -210,6 +210,7 @@ export const SERVICES = {
     ],
     intellectual_property: [
       "You own the deliverables produced for you. turva.dev retains its generic methods, templates and reusable code. You get a perpetual right to use the delivered code, including any of turva.dev's own parts built into it.",
+      "The live Agent API and the data it returns are turva.dev's. You may read, quote and link them. No other license to them is granted. The site's source code is MIT-licensed.",
     ],
     governing_law: [
       "Finnish law applies. Disputes are resolved in the District Court of Pirkanmaa, Finland.",
@@ -394,7 +395,7 @@ export const CONTACT = {
   privacy: {
     url: "https://turva.dev/legal",
     overview: [
-      "The site does not use analytics cookies, tracking pixels or third-party scripts.",
+      "The site does not use analytics cookies, tracking pixels or third-party scripts. Cookies are described under Cookies below.",
     ],
     roles: [
       "turva.dev is the controller of the personal data it collects for its own business: correspondence, invoicing and the outreach records described below. The lawful basis is the contract for engagement data and a legal obligation for accounting records.",
@@ -420,7 +421,7 @@ export const CONTACT = {
       "Synology Inc. is in Taiwan, and the backup is stored in its Frankfurt region in Germany. Synology's terms say that once a region is chosen it does not transfer the data unless the customer requests its C2 Express Box service. Its data processing agreement includes the EU standard contractual clauses for transfers to countries without adequate protection.",
       "Signal Messenger LLC in the United States carries a message only when the sender chooses Signal. Signal's own terms say the data goes to the United States and other countries without naming a transfer mechanism.",
       "LinkedIn Ireland Unlimited Company is LinkedIn's controller for users in the EU, the EEA and Switzerland. It carries a message only when the sender or turva.dev chooses LinkedIn. LinkedIn's European regional privacy notice says that LinkedIn is certified under the EU-U.S. Data Privacy Framework and also relies on the EU standard contractual clauses for transfers of certain personal data from those regions. Email to info@turva.dev stays available for anyone who prefers to avoid the Signal or LinkedIn transfer.",
-      "For a site outside the EEA, the validator sends the fixed address instead of the visitor's IP address, as the Server logs measurement of two requests to one test site shows.",
+      "For a site that is not on Cloudflare, the validator sends the fixed address instead of the visitor's IP address. turva.dev observed this on the receiving side only at the one test site above.",
     ],
     email: [
       "Email related to an engagement, with its attachments, is deleted under the closing rule in the Client material section below. Only bookkeeping material is kept longer. Accounting vouchers such as invoices and receipts, with their attachments, are kept for six years from the end of the year in which the financial year ended, the minimum the Finnish Accounting Act sets for accounting vouchers.",
@@ -636,10 +637,10 @@ const contactOutput = z.strictObject({
   }).describe("Who runs turva.dev and the registered business behind it."),
   privacy: z.strictObject({
     url: z.string().describe("The turva.dev legal page that states the privacy notice."),
-    overview: paragraphs("What the site does and does not use, and where cookies are described."),
+    overview: paragraphs("What the site does and does not use. The cookies it sets are in the sibling field cookies."),
     roles: paragraphs("The controller, the lawful bases, Article 14 and processing as a client's processor."),
     server_logs: paragraphs("The request logs, their retention, the analysis of a traffic spike and the llms.txt validator."),
-    international_transfers: paragraphs("The transfer mechanisms for each provider outside the EEA."),
+    international_transfers: paragraphs("The transfer mechanism for each provider, and what the validator sends for a site that is not on Cloudflare."),
     email: paragraphs("How long email is kept and when it is deleted."),
     client_material: paragraphs("Where client material is stored, when it is deleted, backups and credentials."),
     public_site_briefs: paragraphs("How a brief about a company's public website is published."),
@@ -674,7 +675,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, a reference-style link and a line that is not a list item are not counted."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1028,7 +1029,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.27",
+  version: "1.15.28",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
