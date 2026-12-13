@@ -52,7 +52,7 @@ export const SERVICES = {
   // deliverable that loses one fails the gate rather than the reader.
   //
   // url is the turva.dev page that describes the service, and sample_url a published
-  // sample of its deliverable where one exists. The /services anchors are the service ids.
+  // sample of its deliverable where one exists. For implementation, mcp-server-security-test, agent-operations, mcp-server-design and active-security-testing the /services anchor is the service id. Advisory uses #ongoing-advisory, audit has a page of its own and audit-fixes has no url.
   services: [
     {
       id: "audit",
@@ -65,7 +65,7 @@ export const SERVICES = {
       duration_from: "agreed written kickoff",
       // Added 2026-11-22 (outside read P1): the two-target limit of the audit page, in its words, beside the price.
       summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price.",
-      deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. The written scope agreed before kickoff sets how many questions that round covers.",
+      deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. You choose the day, and if you choose no day, the re-scan lapses. The written scope agreed before kickoff sets how many questions that round covers.",
     },
     {
       id: "advisory",
@@ -346,8 +346,8 @@ export const PRINCIPLES = {
 //
 // A tool named get_contact ALSO exists on a different protocol: the in-page WebMCP
 // script (WEBMCP_SCRIPT in worker.ts) offers one to a browser. Same name, different
-// shape on purpose. That one carries the Signal handle beside the link and no
-// engagement fields, this one carries the first reply time and what access an audit
+// shape on purpose. That one carries the Signal handle beside the link and a single
+// engagement field (async-only), this one carries the first reply time and what access an audit
 // needs, and the two are not merged because the WebMCP script's bytes are pinned by a
 // CSP script-src hash, so a field added there is a deploy-time hash change. The values
 // they share come from the same facts.json entries, so they cannot drift apart in
@@ -675,7 +675,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, a reference-style link and a line that is not a list item are not counted."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address and no nested square brackets in its text, a reference-style link and a line that is not a list item are not counted."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1029,7 +1029,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.28",
+  version: "1.15.29",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
