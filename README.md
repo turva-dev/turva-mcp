@@ -109,7 +109,7 @@ The bundled snapshot records 100/100, Level 5 Agent-Native on [isitagentready.co
 
 | Method and path | Behavior |
 | --- | --- |
-| `POST /mcp` | MCP over Streamable HTTP. A body over 64 KiB receives `413`, and a JSON-RPC batch receives `400` with error `-32600` |
+| `POST /mcp` | MCP over Streamable HTTP. A body over 64 KiB receives `413`, a body that is not declared as JSON receives `415`, and a JSON-RPC batch receives `400` with error `-32600` |
 | `GET`, `HEAD`, `PUT`, `PATCH` or `DELETE` on `/mcp` | `405` with `Allow: POST, OPTIONS`. No GET stream or session teardown |
 | `OPTIONS /mcp` | `200` for an accepted MCP preflight, `403` when the browser `Origin` is not allowed |
 | `/mcp/` | `308` to `/mcp`, keeping the method and the query string. A preflight `OPTIONS` is answered as the one for `/mcp`, because a browser does not follow a redirect on a preflight |
@@ -130,11 +130,11 @@ A single Cloudflare Worker built on the Cloudflare Agents SDK serves the endpoin
 
 The current protocol lane uses revision `2026-07-28`. A legacy lane at the same endpoint serves 2025-era clients. That lane is an adapter in the Agents SDK, and it answers through the web-standard server transport of `@modelcontextprotocol/server`. The legacy lane sends the response as the first event of its stream, without a priming event, because the SDK adapter writes that stream.
 
-The server also negotiates revision `2025-03-26`, which requires a server to accept JSON-RPC batches. This endpoint refuses every batch sent as JSON with `400` and error `-32600` on both lanes. One POST must not carry many `tools/call` requests past the rate limit.
+The server also negotiates revision `2025-03-26`, which requires a server to accept JSON-RPC batches. This endpoint refuses every batch sent as JSON within the 64 KiB body limit with `400` and error `-32600` on both lanes. One POST must not carry many `tools/call` requests past the rate limit.
 
-[docs/protocol.md](docs/protocol.md) lists every refusal with its status, its error code and the order of the checks. The header, `Accept` and notification rules in short:
+[docs/protocol.md](docs/protocol.md) describes the protocol-level refusals in detail: their error codes, the header checks and the order of the checks. The header, `Accept` and notification rules in short:
 
-A request is on the current lane only when `MCP-Protocol-Version` is exactly `2026-07-28`. On the current lane every request must carry `MCP-Protocol-Version` and `Mcp-Method`, plus `Mcp-Name` for `tools/call`, and a request without one of them receives `400` with error `-32020`. On the current lane nothing checks `Accept`, while the legacy lane answers `406` unless `Accept` lists both `application/json` and `text/event-stream`. A JSON-RPC notification is passed to the SDK without this header check.
+A request is on the current lane only when `MCP-Protocol-Version` is exactly `2026-07-28`. On the current lane every request must also carry `Mcp-Method`, plus `Mcp-Name` for `tools/call`, and a request without one of them receives `400` with error `-32020`. The exceptions, such as a `tools/call` whose body has no tool name, are in [docs/protocol.md](docs/protocol.md). A request that lacks `MCP-Protocol-Version` is on the legacy lane and is not refused for that alone. It receives the same `400` and error `-32020` only when it also carries an `Mcp-Method` header or the `_meta` protocol-version key. On the current lane nothing checks `Accept`, while the legacy lane answers `406` unless `Accept` lists both `application/json` and `text/event-stream`. A JSON-RPC notification is passed to the SDK without this header check.
 
 `server/discover` is supplied by `@modelcontextprotocol/server`. It declares the `tools` capability with `listChanged: false`, because the tool set changes only on deploy and the server sends no change notifications. It also returns short instructions that say which tool answers which question.
 
@@ -142,7 +142,7 @@ The discovery documents and the data of the five tools that return fixed data ar
 
 ## Dependencies
 
-The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of `agents` 0.34.1. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
+The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Of those three, only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of `agents` 0.34.1. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
 
 ## Security and operating limits
 
@@ -193,7 +193,7 @@ The server source and the tests are TypeScript. The dated history of the move is
 
 This repository is MIT licensed and can be adapted for another site. Before deploying a fork:
 
-1. Replace the static service and evidence objects in `src/index.ts` with your own published data.
+1. Replace the five static data objects in `src/index.ts` with your own published data: `SERVICES`, `AGENT_READINESS`, `SECURITY_EVIDENCE`, `PRINCIPLES` and `CONTACT`. `CONTACT` holds the maintainer's contact details.
 2. Replace the hard-coded `turva.dev` domain, MCP endpoint, browser origin and verification links with values you control, and the maintainers in `glama.json` and in the `/.well-known/glama.json` route in `src/index.ts`.
 3. Point the `SITE` service binding in `wrangler.jsonc` at the Worker of your own site and change `SITE_ORIGIN` in `src/index.ts`, or remove `get_page` and `get_page_index`.
 4. Give the Worker a unique `name` and a rate-limit `namespace_id` that is not shared with another Worker in your Cloudflare account.
