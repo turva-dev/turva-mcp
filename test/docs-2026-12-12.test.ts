@@ -172,8 +172,9 @@ test("K3 R2: the cancellation paragraph of the mirrored terms keeps the sentence
   assert.equal(SERVICES.contract_terms.url, "https://turva.dev/legal");
 });
 
-test("K3 R2: the terms date stays 2026-12-04 in both places the mirror states it", () => {
-  const hits = source().match(/Terms last updated:\*\* 2026-12-04/g) ?? [];
+// 2026-12-13 (Tek-1001 P1): the closing condition changed, so the date this test pins moved from 2026-12-04 to 2026-12-13.
+test("K3 R2: the terms date is 2026-12-13 in both places the mirror states it", () => {
+  const hits = source().match(/Terms last updated:\*\* 2026-12-13/g) ?? [];
   assert.equal(hits.length, 2);
 });
 

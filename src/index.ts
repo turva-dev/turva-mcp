@@ -26,7 +26,7 @@ export const SERVICES = {
     notes: [
       "All communication is async. No calls and no calendar links.",
       "The audit uses public surfaces and needs no access. Write access to repositories is scoped per task.",
-      "Existing production passwords are not requested. Correction add-ons and implementation need delegated access agreed in writing in advance: deployment access or DNS access when a fix requires it.",
+      "Existing production passwords are not requested. Correction add-ons and implementation need delegated access agreed in writing in advance: deployment access or DNS access when a fix requires it. The €499 correction add-on lists its own access conditions in its service description.",
       // Corrected 2026-09-28 (P2, 3rd round): the written scope, not an unstated cap,
       // bounds how many questions or review pages a service month covers. Corrected
       // 2026-12-01 (K2): the fixed-price correction add-on covers the whole audit fix list.
@@ -219,7 +219,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-10",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-13",
     ],
   },
   sample_report: {
@@ -369,7 +369,7 @@ export const CONTACT = {
   first_reply: "Within one business day, in writing, by email or Signal. LinkedIn messages have no set reply time.",
   channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links.",
   how_to_start: [
-    "Email the domain you want read and the question you want answered. That is enough to start an audit.",
+    "Email the domain you want read and the question you want answered. That message opens the conversation about an audit, and the audit is ordered when your email reply confirms the written scope.",
     "The audit uses public surfaces and needs no access. Production credentials are not requested.",
     "Write access to repositories is scoped per task.",
   ],
@@ -428,8 +428,8 @@ export const CONTACT = {
       "A question sent by email, Signal or LinkedIn that does not lead to an engagement is deleted 24 months after the latest message. The Mastodon link in the site footer points to a public profile and is not an offered way to contact turva.dev.",
     ],
     client_material: [
-      "Client material, including findings, evidence and test credentials, is stored only on systems needed for the work. Unless the law requires retention, it is deleted from them within thirty days of the engagement closing. The engagement closes on the day the last deliverable, any retest included, is delivered. When no retest is requested, or a requested retest lapses or is not carried out, it closes 90 days after the last deliverable was delivered.",
-      "For example, when the last deliverable arrives on 1 March and no retest is requested, the engagement closes on 30 May. The material is then deleted from the working systems by 29 June, and has left every backup by 19 October.",
+      "Client material, including findings, evidence and test credentials, is stored only on systems needed for the work. Unless the law requires retention, it is deleted from them within thirty days of the engagement closing. The engagement closes on the day the last deliverable, any re-scan or retest included, is delivered. When no re-scan or retest is requested, or a requested one lapses or is not carried out, it closes 90 days after the last deliverable was delivered.",
+      "For example, when the last deliverable arrives on 1 March and no re-scan or retest is requested, the engagement closes on 30 May. The material is then deleted from the working systems by 29 June, and has left every backup by 19 October.",
       "An engagement canceled before its agreed written kickoff, or after kickoff and before any delivery, closes 90 days after the cancellation. An engagement canceled after a partial delivery closes 90 days after the last deliverable was delivered, or on the day of the cancellation if that is later.",
       "The file backups on turva.dev's own network storage keep earlier versions of a file for up to 30 days and snapshots for up to 11 weeks. The cloud backup, encrypted on turva.dev's own network storage before upload, keeps its versions for up to 11 weeks. Disk images of the workstation, which include the virtual machine's disk file, are kept for up to 14 weeks, plus up to 14 days in the snapshots of the storage that holds them.",
       "One encrypted disk kept off site holds only turva.dev's own keys and passwords, never client material, and is not part of this rotation. Every other backup, version history included, is removed within 16 weeks. A backup is restored only to recover material that was lost or damaged during the engagement, and never for any other purpose. Deleted client material has left every backup within 16 weeks of its deletion.",
@@ -490,7 +490,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-04\n- **Privacy last updated:** 2026-12-10",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-13",
     ],
   },
 } as const;
@@ -675,7 +675,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address and no nested square brackets in its text, a reference-style link and a line that is not a list item are not counted."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1029,7 +1029,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.29",
+  version: "1.15.30",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

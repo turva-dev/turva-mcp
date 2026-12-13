@@ -135,6 +135,7 @@ test("M7: the deliverables still carry the dated promises the site makes", async
   const want: [string, RegExp][] = [
     ["audit", /re-scan within 30 days of the report/i],
     ["audit", /round of written follow-up questions/i],
+    ["audit", /You choose the day, and if you choose no day, the re-scan lapses\./],
     ["advisory", /monthly re-scan/i],
     ["advisory", /monthly written summary/i],
     ["advisory", /quarterly summary/i],
@@ -329,8 +330,10 @@ test("M13: the audit service states the two-target limit and the terms and priva
     const text = section.join("\n");
     assert.match(text, /The terms apply to engagements started on or after the Terms date below/);
     // 2026-12-04 (workspace audit E4, Tek-950): the readability release changed the terms and privacy text, so both dates moved to 2026-12-04.
-    assert.match(text, /\*\*Terms last updated:\*\* 2026-12-04/);
+    // 2026-12-13 (Tek-1001 P1): the retention paragraph counts the audit's re-scan with the retest, so the Terms date moved to 2026-12-13.
+    assert.match(text, /\*\*Terms last updated:\*\* 2026-12-13/);
     // 2026-12-10 (Tek-989): the AI tools and Providers paragraphs of the privacy section dropped the Amazon Bedrock route, so the Privacy date moved.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-10/);
+    // 2026-12-13 (Tek-1001 P1): the changed closing sentences sit in the Client material paragraph of the privacy section, so the Privacy date moved too.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-13/);
   }
 });

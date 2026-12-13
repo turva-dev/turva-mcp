@@ -32,6 +32,6 @@ test("skipped_links: the description in src/index.ts and the README name that or
   assert.ok(line, "the README get_page_index line exists");
   for (const [label, text] of [["src/index.ts", match![1]!], ["README", line!]] as const) {
     assert.match(text, /holds nested square brackets, even when its link has a title after its address/, label + ": nested brackets are counted with a title");
-    assert.match(text, /a link with a title after its address and no nested square brackets in its text/, label + ": a title alone is not counted");
+    assert.match(text, /a link with a title after its address, no nested square brackets in its text and no other link on the same line/, label + ": a title alone is not counted, and only when no other link is on the line");
   }
 });
