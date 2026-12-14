@@ -171,7 +171,9 @@ test("M8: the deliverables mirror the approved delivery content for the four sco
     ["advisory", /end it by email before the next month starts/i],
     // 2026-12-14 (Tek-1009 P5): no monthly limit on questions or change reviews, answers the same business day.
     ["advisory", /Questions and change reviews have no monthly limit, and each review covers one named deployment/i],
-    ["advisory", /same-business-day answers by email or a shared document to questions sent on a business day/i],
+    // 2026-12-14 (Tek-1010): three working hours, 09:00 to 17:00 Finnish time on business days.
+    ["advisory", /answers by email or a shared document to your questions within three working hours/i],
+    ["advisory", /Working hours are 09:00 to 17:00 Finnish time on business days, and a question that needs a measurement or a longer read gets a first answer within those three hours with the date of the full answer/i],
     ["implementation", /seven and a half hours/i],
     ["implementation", /agreed as a stated number of business days from the agreed written kickoff/i],
     ["agent-operations", /Within five business days/i],

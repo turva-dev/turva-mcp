@@ -2,7 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "turva-mcp",
   "main": "src/index.ts",
-  "compatibility_date": "2026-05-23",
+  // 2026-12-14 (Tek-1010, K27): moved from 2026-05-23. The 16 flags that turn on between the two
+  // dates were read from Cloudflare's compatibility flags page; enable_request_signal is the one
+  // that changes behaviour here: a client disconnect now aborts the request and tears down the
+  // transport. disable_request_signal or legacy_module_registry restore the old behaviour.
+  "compatibility_date": "2026-12-14",
   "compatibility_flags": ["nodejs_compat"],
   // Off on purpose, same reason as turva-worker: the MCP endpoint is reachable at
   // mcp.turva.dev only, not additionally on a *.workers.dev hostname.
