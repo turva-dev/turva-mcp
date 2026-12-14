@@ -18,14 +18,14 @@ export const SERVICES = {
   // Corrected 2026-09-28 (P4, 3rd round): named when an implementation add-on is bought.
   // Corrected 2026-10-22 (outside review, A2): reverse charge is named for business customers in another
   // EU member state, and outside the EU no Finnish VAT applies because the place of supply is outside Finland.
-  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. One implementation add-on carries a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit, with its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev",
+  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. One implementation add-on carries a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit or its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev",
   currency: "EUR",
   vat_included: false,
   engagement: {
     communication: "async_only",
     notes: [
       "All communication is async. No calls and no calendar links.",
-      "The audit uses public surfaces and needs no access. Write access to repositories is scoped per task.",
+      "The audit uses public information by default and does not require production credentials. Write access to repositories is scoped per task.",
       "Existing production passwords are not requested. Correction add-ons and implementation need delegated access agreed in writing in advance: deployment access or DNS access when a fix requires it. The €499 correction add-on lists its own access conditions in its service description.",
       // Corrected 2026-09-28 (P2, 3rd round): the written scope, not an unstated cap,
       // bounds how many questions or review pages a service month covers. Corrected
@@ -132,20 +132,20 @@ export const SERVICES = {
       // Corrected 2026-10-03 (W45, Tek-564): the sentence "An endpoint that stays readable for
       // agents." was an orphan; it now says what /services serves, that read-only tools cannot
       // modify the source through that interface.
-      deliverable: "Within five business days of the agreed written kickoff, a written design covering tool names, input and output schemas, data fields, examples, errors and access rules. Within fifteen business days, the working server in the agreed hosting environment, its source code, deployment configuration, server card and test results, and an operating guide covering dependencies, credentials, limits, deployment, rollback and the person responsible after handover, plus submission to one agreed MCP registry with the listing's status recorded as accepted, pending or rejected. The starter scope covers one server, up to three read-only tools, one existing API, one hosting environment and compatibility checks with two named MCP clients, and excludes building or repairing the source API, correcting source data, recurring hosting charges and maintenance after handover. Read-only tools cannot modify the source through that interface. Data exposure, bulk extraction and availability still need to be considered for each tool. Registry acceptance and use of the server by an external assistant are not promised.",
+      deliverable: "Within five business days of the agreed written kickoff, a written design covering tool names, input and output schemas, data fields, examples, errors and access rules. Within fifteen business days, the working server in the agreed hosting environment, its source code, deployment configuration, server card, test results and an operating guide covering dependencies, credentials, limits, deployment, rollback and the person responsible after handover, plus submission to one agreed MCP registry with the listing's status recorded as accepted, pending or rejected. The starter scope covers one server, up to three read-only tools, one existing API, one hosting environment and compatibility checks with two named MCP clients, and excludes building or repairing the source API, correcting source data, recurring hosting charges and maintenance after handover. Read-only tools cannot modify the source through that interface. Data exposure, bulk extraction and availability still need to be considered for each tool. Registry acceptance and use of the server by an external assistant are not promised.",
     },
   ],
   bundled_implementation: [
     {
       id: "audit-fixes",
-      name: "Audit fix implementation",
+      name: "Correction add-on",
       price: 499,
       unit: "fixed",
       requires: "audit",
       sold_separately: false,
       // Corrected 2026-09-28 (V08-28/P14): named the access /services.md already names
       // for this add-on, instead of leaving "arranged in advance" unspecified here.
-      summary: "Implementation of exactly the fixes the audit report lists. Sold only with the audit, bought together with it, with its report, or after the report and before implementation starts, and only when the required access is arranged in advance: an edge runtime in front of your origin, deployment access and any other access the listed fixes require, such as DNS. Work outside that list is scoped at the implementation day rate.",
+      summary: "Implementation of exactly the fixes the audit report lists. Sold only with the audit, bought together with it or its report, or after the report and before implementation starts, and only when the required access is arranged in advance: an edge runtime in front of your origin, deployment access and any other access the listed fixes require, such as DNS. Work outside that list is scoped at the implementation day rate.",
       // V5: the same consequence the server card and /services state when the access is missing.
       if_access_missing: "The add-on is not sold and the report still carries the correction instructions.",
     },
@@ -219,7 +219,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-13",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-14",
     ],
   },
   sample_report: {
@@ -325,7 +325,7 @@ export const PRINCIPLES = {
   model: "agent_readiness_audit",
   rules: [
     { id: "async-only", title: "All communication is async", rationale: "No calls and no calendar links. Everything stays in writing, so the work and the trail are auditable end to end." },
-    { id: "least-access", title: "No production credentials, scoped write access", rationale: "The audit uses public surfaces and needs no access. Write access to repositories is scoped per task." },
+    { id: "least-access", title: "No production credentials, scoped write access", rationale: "The audit uses public information by default and does not require production credentials. Write access to repositories is scoped per task." },
     // Corrected 2026-09-28 (V08-29): "the next scan either reads higher ... or the
     // report explains which tradeoff was kept on purpose" promised more than
     // /agent-readiness-audit.md does; this now matches that page's own wording
@@ -370,7 +370,7 @@ export const CONTACT = {
   channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links.",
   how_to_start: [
     "Email the domain you want read and the question you want answered. That message opens the conversation about an audit, and the audit is ordered when your email reply confirms the written scope.",
-    "The audit uses public surfaces and needs no access. Production credentials are not requested.",
+    "The audit uses public information by default and does not require production credentials.",
     "Write access to repositories is scoped per task.",
   ],
   operator: {
@@ -399,7 +399,7 @@ export const CONTACT = {
     ],
     roles: [
       "turva.dev is the controller of the personal data it collects for its own business: correspondence, invoicing and the outreach records described below. The lawful basis is the contract for engagement data and a legal obligation for accounting records.",
-      "Outreach, the server logs that keep the site running and secure, and the analysis of a traffic spike rest on legitimate interest. So do the site's rate limit, processing a client's own contact persons and operating the llms.txt validator, which fetches and checks the documents the user names. Vulnerability reports and agent registration requests arrive by email and also rest on legitimate interest, in keeping the site secure and in answering the sender. They are kept for 24 months from the latest message and removed sooner on request.",
+      "Outreach, traffic spike analysis and the server logs that keep the site running and secure rest on legitimate interest. So do the site's rate limit, processing a client's own contact persons and operating the llms.txt validator, which fetches and checks the documents the user names. Vulnerability reports and agent registration requests arrive by email and also rest on legitimate interest, in keeping the site secure and in answering the sender. They are kept for 24 months from the latest message and removed sooner on request.",
       "For personal data that reaches a report from public sources, Article 14 of the GDPR governs the information given to the person concerned. The report masks names and personal contact details found in public results and shows only the role.",
       "Contact and invoicing details are needed to agree and invoice an engagement, and without them the work cannot be agreed.",
       "When an engagement gives turva.dev access to personal data a client controls, turva.dev is the client's processor and handles that data only on the client's written instructions.",
@@ -490,7 +490,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-13",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-14",
     ],
   },
 } as const;
@@ -1029,8 +1029,8 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.30",
-  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 audit fix implementation add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
+  version: "1.15.31",
+  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
     { src: "https://turva.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },

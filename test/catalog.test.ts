@@ -199,7 +199,8 @@ test("M9: pricing_note and engagement.notes carry the VAT split and the P2/P4/P6
   assert.match(SERVICES.pricing_note, /25,5% for Finnish customers/, "D11: the same three-way VAT split as /services");
   assert.match(SERVICES.pricing_note, /reverse charge for business customers in another EU member state with a valid VAT ID/);
   assert.match(SERVICES.pricing_note, /no Finnish VAT for customers outside the EU, because the place of supply is outside Finland/);
-  assert.match(SERVICES.pricing_note, /The add-on can be bought together with the audit, with its report, or after the report and before implementation starts/, "P4");
+  // 2026-12-14 (round 34 P1): the purchase window lost its serial comma, "with the audit or its report, or after the report".
+  assert.match(SERVICES.pricing_note, /The add-on can be bought together with the audit or its report, or after the report and before implementation starts/, "P4");
   const notes = JSON.stringify(SERVICES.engagement.notes);
   assert.match(notes, /how many questions or review pages the work covers/i, "P2");
   assert.match(notes, /correction add-on covers the complete fix list from an audit, whatever the number of corrections/i, "K2");
@@ -334,6 +335,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     assert.match(text, /\*\*Terms last updated:\*\* 2026-12-13/);
     // 2026-12-10 (Tek-989): the AI tools and Providers paragraphs of the privacy section dropped the Amazon Bedrock route, so the Privacy date moved.
     // 2026-12-13 (Tek-1001 P1): the changed closing sentences sit in the Client material paragraph of the privacy section, so the Privacy date moved too.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-13/);
+    // 2026-12-14 (round 34, Tek-1004): the lawful-basis sentence of the privacy section was reworded when its serial comma went, so the Privacy date moved.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-14/);
   }
 });
