@@ -169,7 +169,9 @@ test("M8: the deliverables mirror the approved delivery content for the four sco
   const want: [string, RegExp][] = [
     ["advisory", /runs month to month, and either party can end it by email/i],
     ["advisory", /end it by email before the next month starts/i],
-    ["advisory", /Up to four written change reviews per service month/i],
+    // 2026-12-14 (Tek-1009 P5): no monthly limit on questions or change reviews, answers the same business day.
+    ["advisory", /Questions and change reviews have no monthly limit, and each review covers one named deployment/i],
+    ["advisory", /same-business-day answers by email or a shared document to questions sent on a business day/i],
     ["implementation", /seven and a half hours/i],
     ["implementation", /agreed as a stated number of business days from the agreed written kickoff/i],
     ["agent-operations", /Within five business days/i],
@@ -203,6 +205,8 @@ test("M9: pricing_note and engagement.notes carry the VAT split and the P2/P4/P6
   assert.match(SERVICES.pricing_note, /The add-on can be bought together with the audit or its report, or after the report and before implementation starts/, "P4");
   const notes = JSON.stringify(SERVICES.engagement.notes);
   assert.match(notes, /how many questions or review pages the work covers/i, "P2");
+  assert.match(notes, /Ongoing advisory has no monthly limit on questions or change reviews/i, "Tek-1009 P5");
+  assert.doesNotMatch(JSON.stringify(SERVICES), /four (written change )?reviews|unused reviews expire/i, "Tek-1009 P5: no review cap");
   assert.match(notes, /correction add-on covers the complete fix list from an audit, whatever the number of corrections/i, "K2");
   assert.doesNotMatch(notes, /how many fixes/i, "K2: the day-rate sentence must not cover audit fixes");
   assert.doesNotMatch(notes, /Read access is enough/i, "K2: the audit needs no access");

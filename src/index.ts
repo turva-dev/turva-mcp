@@ -28,9 +28,12 @@ export const SERVICES = {
       "The audit uses public information by default and does not require production credentials. Write access to repositories is scoped per task.",
       "Existing production passwords are not requested. Correction add-ons and implementation need delegated access agreed in writing in advance: deployment access or DNS access when a fix requires it. The €499 correction add-on lists its own access conditions in its service description.",
       // Corrected 2026-09-28 (P2, 3rd round): the written scope, not an unstated cap,
-      // bounds how many questions or review pages a service month covers. Corrected
+      // bounded how many questions or review pages a service month covered; since
+      // 2026-12-14 (Tek-1009 P5) that holds for the audit and implementation only. Corrected
       // 2026-12-01 (K2): the fixed-price correction add-on covers the whole audit fix list.
-      "The written scope agreed before kickoff sets how many questions or review pages the work covers, and work beyond it is quoted separately at the day rate. The fixed-price correction add-on covers the complete fix list from an audit, whatever the number of corrections.",
+      // 2026-12-14 (Tek-1009 P5): the scope sentence names the audit and implementation, because
+      // ongoing advisory has no monthly limit on questions or change reviews.
+      "For the audit and implementation, the written scope agreed before kickoff sets how many questions or review pages the work covers, and work beyond it is quoted separately at the day rate. Ongoing advisory has no monthly limit on questions or change reviews. The fixed-price correction add-on covers the complete fix list from an audit, whatever the number of corrections.",
       // Corrected 2026-09-28 (P4, 3rd round): named how a written-scope date moves and
       // when access counts as arranged, and that a failed re-check is redone free.
       "Dates in the written scope move by the business days spent waiting for your approval or access, and access counts as arranged when the account named in writing for that access works.",
@@ -79,7 +82,9 @@ export const SERVICES = {
       // monthly and quarterly measurements but not the renewal and cancellation terms
       // /services states, the per-check evidence attached to the summary, the review
       // cap that bounds the retainer, or the retainer's own exclusions.
-      deliverable: "A monthly re-scan with the same scanner and profile, shown beside the previous result, a monthly repeat of the AI question set, written review of the agent-readiness changes your team ships within one business day up to four reviews per service month, recommendations for the roadmap, questions and answers by email or a shared document and a monthly written summary that reads the month's measurements next to the previous month's with the dated per-check results and recorded AI questions and answers attached. Up to four written change reviews per service month are included, each covering one named deployment, and unused reviews expire at month end. A quarterly summary of measured changes, including unchanged or worse results, is delivered within five business days after every third service month, counted from the agreed written kickoff anniversary. The monthly summary is delivered within five business days after the month ends. Each review explains what changed and what the evidence supports. The retainer excludes implementation, continuous monitoring, incident response and operating your production systems. If you are not satisfied with the first month, you can end the retainer by email sent at any time during the first month, up to the day before the second month starts. The retainer then ends when the first month ends, and the second and third months are not charged. Notice given in the second or third month ends the retainer at the end of the three-month minimum, and the months up to that end are charged. After the three-month minimum the retainer runs month to month, and either party can end it by email before the next month starts. A higher score or an AI mention is not guaranteed.",
+      // 2026-12-14 (Tek-1009 P5): the review cap and its month-end expiry are gone; questions sent
+      // on a business day are answered the same business day, and neither has a monthly limit.
+      deliverable: "A monthly re-scan with the same scanner and profile, shown beside the previous result, a monthly repeat of the AI question set, written review of the agent-readiness changes your team ships within one business day, same-business-day answers by email or a shared document to questions sent on a business day, recommendations for the roadmap and a monthly written summary that reads the month's measurements next to the previous month's with the dated per-check results and recorded AI questions and answers attached. Questions and change reviews have no monthly limit, and each review covers one named deployment. A quarterly summary of measured changes, including unchanged or worse results, is delivered within five business days after every third service month, counted from the agreed written kickoff anniversary. The monthly summary is delivered within five business days after the month ends. Each review explains what changed and what the evidence supports. The retainer excludes implementation, continuous monitoring, incident response and operating your production systems. If you are not satisfied with the first month, you can end the retainer by email sent at any time during the first month, up to the day before the second month starts. The retainer then ends when the first month ends, and the second and third months are not charged. Notice given in the second or third month ends the retainer at the end of the three-month minimum, and the months up to that end are charged. After the three-month minimum the retainer runs month to month, and either party can end it by email before the next month starts. A higher score or an AI mention is not guaranteed.",
     },
     {
       id: "implementation",
@@ -1029,7 +1034,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.31",
+  version: "1.15.32",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
