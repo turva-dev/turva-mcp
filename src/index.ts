@@ -6,8 +6,9 @@ import { createMcpHandler } from "agents/mcp/server";
 import * as z from "zod";
 
 // "The SDK" in the comments of this file is @modelcontextprotocol/server, the server package
-// of the MCP TypeScript SDK. The older @modelcontextprotocol/sdk package is installed only as
-// a peer dependency of agents, and this Worker does not import it.
+// of the MCP TypeScript SDK. The older @modelcontextprotocol/sdk package is an optional peer
+// dependency of agents at an exact version. It is listed directly in package.json so that the
+// lockfile pins it on purpose. This Worker does not import it.
 
 // These data objects are exported for the tests in turva-mcp/test. The worker runtime uses
 // the default export alone, so this adds a test surface and no behaviour.
@@ -18,7 +19,7 @@ export const SERVICES = {
   // Corrected 2026-09-28 (P4, 3rd round): named when an implementation add-on is bought.
   // Corrected 2026-10-22 (outside review, A2): reverse charge is named for business customers in another
   // EU member state, and outside the EU no Finnish VAT applies because the place of supply is outside Finland.
-  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. One implementation add-on carries a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit or its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev",
+  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. The correction add-on has a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit or its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev",
   currency: "EUR",
   vat_included: false,
   engagement: {
@@ -546,7 +547,7 @@ const servicesOutput = z.strictObject({
     sold_separately: z.boolean().describe("Whether the add-on can be bought without its service. False means it cannot."),
     summary: z.string().describe("What the add-on covers and when it is bought."),
     if_access_missing: z.string().describe("What happens when the required access cannot be arranged."),
-  })).describe("Implementation add-ons that are sold only with another service."),
+  })).describe("Add-ons with a fixed price that are sold only with another service."),
   quoted_add_ons: z.array(z.strictObject({
     id: z.string().describe("Stable identifier of the add-on."),
     name: z.string().describe("The name of the add-on."),
@@ -1036,8 +1037,8 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.33",
-  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
+  version: "1.15.34",
+  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
     { src: "https://turva.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },

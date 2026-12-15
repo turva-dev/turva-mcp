@@ -1963,3 +1963,17 @@ test("K31: isNestedBracketLinkLine answers as the reference pattern does and sta
   // floors that keep a loaded runner and timer noise out of it.
   assert.ok(tBig < Math.max(tSmall, 25) * 30 + 100, "10 000 took " + tSmall.toFixed(1) + " ms, 80 000 took " + tBig.toFixed(1) + " ms");
 });
+
+// Tek-1011 K9b (round 35, 2026-12-15): the add-on is the correction add-on everywhere, as on the site, and the server
+// description has no comma before "and the markdown of pages", as in the site's MCP server card. The schema descriptions
+// and the server description are read from the tools/list and server/discover answers, not from the source objects.
+test("Tek-1011 K9b: no 'implementation add-on' in the catalogue or the schemas, and the server description has no comma before 'and the markdown'", async () => {
+  assert.doesNotMatch(JSON.stringify(SERVICES), /implementation add-on/i, "SERVICES");
+  assert.match(SERVICES.pricing_note, /The correction add-on has a fixed price and is sold only with the audit it follows, listed under bundled_implementation\./);
+  const list = await call("tools/list");
+  assert.doesNotMatch(JSON.stringify(list), /implementation add-on/i, "tools/list");
+  const d = await call("server/discover");
+  const info = d._meta["io.modelcontextprotocol/serverInfo"];
+  assert.ok(info.description.includes(" and the markdown of pages on turva.dev."), "the sentence is there");
+  assert.ok(!info.description.includes(", and the markdown"), "no comma before it");
+});

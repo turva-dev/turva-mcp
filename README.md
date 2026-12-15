@@ -91,7 +91,7 @@ Seven read-only tools, each idempotent. Each returns its data as `structuredCont
 
 | Tool | Returns |
 | --- | --- |
-| `get_services` | The engagement terms, the service catalog (audit, advisory, implementation, MCP server security test, agent operations and MCP server design) and pricing (three fixed list prices and three on request), plus one implementation add-on that carries a fixed price and is sold only with the audit it follows, and active security testing, an add-on to the audit priced by quote. Also the contract terms of the legal page, quoted in full, and the outline of the published sample audit report |
+| `get_services` | The engagement terms, the service catalog (audit, advisory, implementation, MCP server security test, agent operations and MCP server design) and pricing (three fixed list prices and three on request), plus the correction add-on, which has a fixed price and is sold only with the audit it follows, and active security testing, an add-on to the audit priced by quote. Also the contract terms of the legal page, quoted in full, and the outline of the published sample audit report |
 | `get_agent_readiness` | turva.dev's agent-readiness score, category scores, measurement date and a link to the scanner start page |
 | `get_security_evidence` | Public Hardenize and Internet.nl results for turva.dev, with their measurement date |
 | `get_principles` | The principles covering written work, access and verification |
@@ -142,7 +142,7 @@ The discovery documents and the data of the five tools that return fixed data ar
 
 ## Dependencies
 
-The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Of those three, only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of `agents` 0.34.1. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
+The code imports `@modelcontextprotocol/server`, `agents` and `zod`. `package.json` also lists `@modelcontextprotocol/client` and `@modelcontextprotocol/sdk`, which the code does not import. The `agents` version pinned in `package.json` declares all three MCP packages as peer dependencies at exact versions. Of those three, only `@modelcontextprotocol/client` is a required peer. `@modelcontextprotocol/sdk` and `@modelcontextprotocol/server` are marked optional in the `peerDependenciesMeta` of the pinned `agents` version. They are listed directly because the Worker imports the server package and the lockfile pins the sdk package on purpose. Neither `@modelcontextprotocol/client` nor `@modelcontextprotocol/sdk` is in the built Worker.
 
 ## Security and operating limits
 
