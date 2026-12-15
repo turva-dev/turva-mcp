@@ -33,7 +33,8 @@ jobs:
           node-version: ${{ matrix.node }}
       # --ignore-scripts: no step below needs a dependency install script, and a lifecycle
       # script of a changed dependency would otherwise run before npm audit and the tests
-      # (security audit 2026-12-10, F-98c8b97535; turva-worker's CI does the same).
+      # (security audit 2026-12-10, F-98c8b97535; turva-worker's CI also installs with
+      # --ignore-scripts and runs the same npm audit step).
       - run: npm ci --ignore-scripts
       # SECURITY.md states the date of the last audit that found no open advisory. This
       # step keeps that statement from resting on a check run by hand: a runtime
