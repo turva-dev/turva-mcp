@@ -1977,3 +1977,39 @@ test("Tek-1011 K9b: no 'implementation add-on' in the catalogue or the schemas, 
   assert.ok(info.description.includes(" and the markdown of pages on turva.dev."), "the sentence is there");
   assert.ok(!info.description.includes(", and the markdown"), "no comma before it");
 });
+
+// The README and source halves of K9 and K9b, which the Antigravity follow-up check of 2026-12-15 found untested: the
+// README's get_services row names the correction add-on as the catalogue does, the dependency paragraph names no agents
+// version that can go stale, and both the paragraph and the comment at the top of src/index.ts say which MCP peers of the
+// pinned agents version are required and which optional, read from the lockfile rather than written into the test.
+function dependencyClaimProblem(readme: string, source: string, lock: { packages: Record<string, { peerDependencies?: Record<string, string>; peerDependenciesMeta?: Record<string, { optional?: boolean }> }> }): string | null {
+  const agents = lock.packages["node_modules/agents"];
+  if (!agents) return "the lockfile has no agents";
+  const peers = Object.keys(agents.peerDependencies ?? {}).filter((n) => n.startsWith("@modelcontextprotocol/"));
+  const optional = peers.filter((n) => agents.peerDependenciesMeta?.[n]?.optional === true).sort();
+  const required = peers.filter((n) => !optional.includes(n)).sort();
+  const para = readme.split(/\r?\n/).find((l) => l.startsWith("The code imports `@modelcontextprotocol/server`"));
+  if (!para) return "the README dependency paragraph is missing";
+  if (/\bagents\b[^.]*?\b\d+\.\d+\.\d+/.test(para)) return "the dependency paragraph names an agents version";
+  if (required.length !== 1 || !para.includes("only `" + required[0] + "` is a required peer")) return "the paragraph names another required peer than the lockfile: " + required.join(",");
+  if (!para.includes(optional.map((n) => "`" + n + "`").join(" and ") + " are marked optional")) return "the paragraph names other optional peers than the lockfile: " + optional.join(",");
+  const top = source.slice(0, source.indexOf("// These data objects are exported"));
+  if (!optional.includes("@modelcontextprotocol/sdk") || !/@modelcontextprotocol\/sdk package is an optional peer\s*\n\/\/ dependency of agents/.test(top)) return "the source comment and the lockfile disagree on the sdk peer";
+  const row = readme.split(/\r?\n/).find((l) => l.startsWith("| `get_services` |"));
+  if (!row || !row.includes("the correction add-on, which has a fixed price and is sold only with the audit it follows")) return "the get_services row does not name the correction add-on as the catalogue does";
+  if (/implementation add-on/i.test(readme)) return "the README still says implementation add-on";
+  return null;
+}
+test("Tek-1011 K9 and K9b: the README and the source comment say what the lockfile and the catalogue say", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  assert.equal(dependencyClaimProblem(readme, source, lock), null);
+  // Negative controls: each half fails when its text goes back or the lockfile moves.
+  assert.notEqual(dependencyClaimProblem(readme.replace("The `agents` version pinned", "The `agents` 0.34.1 version pinned"), source, lock), null, "a stale agents version fails");
+  assert.notEqual(dependencyClaimProblem(readme.replace("the correction add-on, which has", "the implementation add-on, which has"), source, lock), null, "the old add-on name fails");
+  assert.notEqual(dependencyClaimProblem(readme, source.replace("is an optional peer", "is a required peer"), lock), null, "a source comment that calls the sdk required fails");
+  const moved = JSON.parse(JSON.stringify(lock));
+  delete moved.packages["node_modules/agents"].peerDependenciesMeta["@modelcontextprotocol/sdk"];
+  assert.notEqual(dependencyClaimProblem(readme, source, moved), null, "a lockfile where the sdk peer is required fails");
+});
