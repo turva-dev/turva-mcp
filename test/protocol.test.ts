@@ -1775,6 +1775,56 @@ test("P38b: parsePageIndex skips and counts a link to a file that is not a page,
   assert.equal(discovery.skipped_links, 5, "the feed, the two JSON documents, the .asc file and the .svg file are counted");
 });
 
+// K24 (Erik's decision P2, 2026-12-16): llms.txt writes its "## Agent endpoints" section as markdown links. The section
+// is machine endpoints, most of them JSON without an extension that get_page refuses, so the index skips the section
+// and lists the same pages as it did with the plain "Name: address" lines (K32 S7-1: only pages get_page can read).
+const K24_NEW_LLMS = [
+  "# turva.dev",
+  "",
+  "> Agent-readiness audits and advisory for product teams.",
+  "",
+  "## Services",
+  "- [Services](https://turva.dev/services.md)",
+  "",
+  "## Guides",
+  "- [llms.txt explained](https://turva.dev/guides/llms-txt.md)",
+  "",
+  "## Blog",
+  "- [The twin is the page](https://turva.dev/blog/the-twin-is-the-page.md)",
+  "",
+  "## Agent endpoints",
+  "- [Agent registration](https://turva.dev/auth.md)",
+  "- [x402 challenge](https://turva.dev/x402)",
+  "- [UCP profile](https://turva.dev/.well-known/ucp)",
+  "- [OpenAPI](https://turva.dev/openapi.json)",
+  "- [MCP endpoint](https://mcp.turva.dev/mcp)",
+  "",
+].join("\n");
+const K24_OLD_LLMS = K24_NEW_LLMS.split("\n## Agent endpoints\n")[0] + "\n\n## Agent endpoints\n- Agent registration: https://turva.dev/auth.md\n- x402 challenge: https://turva.dev/x402\n";
+
+test("K24: parsePageIndex skips the Agent endpoints section, so the index equals the one of the plain-line llms.txt", () => {
+  const index = parsePageIndex(K24_NEW_LLMS);
+  assert.deepEqual(index.sections.map((s) => s.title), ["Services", "Guides", "Blog"]);
+  assert.equal(index.count, 3);
+  assert.equal(index.skipped_links, 0, "the skipped section's links are not counted either");
+  assert.deepEqual(index, parsePageIndex(K24_OLD_LLMS));
+});
+
+test("K24: a page link in any other section is still listed, also after the Agent endpoints section", () => {
+  const index = parsePageIndex(K24_NEW_LLMS + "## Later\n- [Contact](https://turva.dev/contact.md)\n");
+  assert.deepEqual(index.sections.map((s) => s.title), ["Services", "Guides", "Blog", "Later"]);
+  assert.equal(index.count, 4);
+  // A page linked in the skipped section is still listed when another section links it too.
+  const both = parsePageIndex("## Agent endpoints\n- [Registration](https://turva.dev/auth.md)\n## Pages\n- [Registration](https://turva.dev/auth.md)\n");
+  assert.deepEqual(both.sections, [{ title: "Pages", pages: [{ path: "/auth.md", title: "Registration" }] }]);
+  // Only a level 2 heading ends the section; a level 3 heading inside it does not.
+  const nested = parsePageIndex("## Agent endpoints\n### More\n- [A](https://turva.dev/a.md)\n## Next\n- [B](https://turva.dev/b.md)\n");
+  assert.deepEqual(nested.sections.map((s) => s.pages.map((p) => p.path)), [["/b.md"]]);
+  // Another section whose title merely contains the words is not skipped.
+  const other = parsePageIndex("## Agent endpoints and more\n- [A](https://turva.dev/a.md)\n");
+  assert.equal(other.count, 1);
+});
+
 test("P39: parsePageIndex survives an empty file, links off the site, malformed lines, line endings and a list that is too long", () => {
   assert.deepEqual(parsePageIndex(""), { source: "/llms.txt", count: 0, skipped_links: 0, sections: [] });
   assert.deepEqual(parsePageIndex("\n\n   \n"), { source: "/llms.txt", count: 0, skipped_links: 0, sections: [] });

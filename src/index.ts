@@ -912,6 +912,8 @@ const PAGE_INDEX_MAX_PAGES = 500;
 const PAGE_INDEX_TITLE_MAX = 200;
 const PAGE_INDEX_SECTION_TITLE_MAX = 120;
 const PAGE_INDEX_UNSECTIONED = "Index";
+// The llms.txt section of machine endpoints that parsePageIndex skips (K24).
+const PAGE_INDEX_ENDPOINT_SECTION = "Agent endpoints";
 
 // A link of the index as a path that get_page accepts, or undefined. Only an address on https://turva.dev passes,
 // without a query string or a fragment, and the path must pass pageUrlFor, so every listed path can be given to
@@ -942,8 +944,12 @@ function pageIndexPath(href: string): string | undefined {
 const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
 
 // Parses the text of llms.txt: a level 2 heading opens a section, and a list item that starts with a markdown link
-// is a page. Every other line is ignored, including the blockquote, the plain "Label: address" lines of the endpoint
-// section and level 1 and level 3 headings. A page that is linked twice is listed once, under its first section.
+// is a page. Every other line is ignored, including the blockquote and level 1 and level 3 headings. The section
+// "Agent endpoints" is skipped whole, from its level 2 heading to the next one (K24, Erik's decision P2, 2026-12-16):
+// llms.txt writes it as markdown links, but it lists machine endpoints, most of them JSON without an extension that
+// get_page refuses, so listing them would break the K32 S7-1 rule that the index lists only pages get_page can read.
+// The links of the section are not counted as skipped either. A page that is linked twice is listed once, under its
+// first section.
 // K31 without the regular expression it used to be read with, /^[ \t]*[-*+][ \t]+\[.*\[.*\]\(.*\)[ \t]*$/: a list line
 // whose link title nests brackets. Four unbounded .* made that pattern polynomial on a long llms.txt line (CodeQL
 // js/polynomial-redos, code scanning alert 2), so the part after the opening bracket is read with index scans. The old
@@ -972,13 +978,16 @@ export function parsePageIndex(text: string) {
   let section: (typeof sections)[number] | undefined;
   let count = 0;
   let skipped = 0;
+  let inEndpointSection = false;
   for (const line of text.split(/\r?\n/)) {
     const heading = /^##[ \t]+(\S.*)$/.exec(line);
     if (heading !== null) {
       sectionTitle = tidyIndexText(heading[1]!, PAGE_INDEX_SECTION_TITLE_MAX) || PAGE_INDEX_UNSECTIONED;
       section = undefined;
+      inEndpointSection = sectionTitle.toLowerCase() === PAGE_INDEX_ENDPOINT_SECTION.toLowerCase();
       continue;
     }
+    if (inEndpointSection) continue;
     const link = /^[ \t]*[-*+][ \t]+\[([^\]]*)\]\(([^()\s]*)\)/.exec(line);
     if (link === null) {
       // K31: a link whose title nests brackets, such as "[Optional[T]](..)", does not match the pattern above and
@@ -1037,7 +1046,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.35",
+  version: "1.15.36",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
