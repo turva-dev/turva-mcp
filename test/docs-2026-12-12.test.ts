@@ -123,12 +123,13 @@ test("K23 R29: the lane rule and the notification and transport refusals in the 
 test("K23 R30: the get_page_index description and the README name only the line forms that are counted", async () => {
   const tool = (await toolList()).find((t) => t.name === "get_page_index");
   const description: string = tool.outputSchema.properties.skipped_links.description;
-  for (const phrase of [/bullet list item/, /\[text\]\(address\)/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/]) {
+  // R7/n1 of the rerun of 2026-12-16: the Agent endpoints section is skipped whole (K24), and both texts say so.
+  for (const phrase of [/bullet list item/, /\[text\]\(address\)/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/, /Agent endpoints section is skipped whole/, /not listed or counted/]) {
     assert.match(description, phrase, String(phrase));
   }
   const readme = read("../README.md");
   const line = readme.split(/\r?\n/).find((l) => l.startsWith("- `get_page_index` reads `/llms.txt`"))!;
-  for (const phrase of [/bullet list item/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/]) {
+  for (const phrase of [/bullet list item/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/, /Agent endpoints section is skipped whole/]) {
     assert.match(line, phrase, "README: " + String(phrase));
   }
   // The counted and the uncounted forms behave as the two texts say.
@@ -145,6 +146,10 @@ test("K23 R30: the get_page_index description and the README name only the line 
   const index = parsePageIndex(text);
   assert.equal(index.count, 1);
   assert.equal(index.skipped_links, 2, "only the bullet items with a plain link are counted");
+  // A counted form inside Agent endpoints changes neither number.
+  const withEndpoints = parsePageIndex(text + "\n## Agent endpoints\n- [api](https://example.com/api.md)\n- [mcp](https://turva.dev/mcp-page.md)\n");
+  assert.equal(withEndpoints.count, 1);
+  assert.equal(withEndpoints.skipped_links, 2, "the Agent endpoints section is neither listed nor counted");
 });
 
 test("K23 R27: the README CI sentence names the install command ci.yml runs", () => {

@@ -683,7 +683,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section, and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted. The Agent endpoints section is skipped whole, from its level 2 heading to the next level 2 heading: its links are not listed or counted."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1046,7 +1046,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.36",
+  version: "1.15.37",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
