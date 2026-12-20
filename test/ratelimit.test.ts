@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import worker, { rateLimitKey, resetRateLimiterWarningForTests } from "../src/index.ts";
+import { readFileSync } from "node:fs";
+import worker, { rateLimitKey, resetRateLimiterWarningForTests, resetGetPageLimiterWarningForTests, GET_PAGE_LIMIT } from "../src/index.ts";
 
 // P13 (ChatGPT outside read F4): the rate limiter stays fail open when its binding is
 // missing (agent-memory do-not-fix, test M5 in catalog.test.ts), but the missing binding is
@@ -92,4 +93,85 @@ test("R6: a value that does not parse falls back to the header value itself", ()
   }
   assert.equal(rateLimitKey(null), "no-ip");
   assert.equal(rateLimitKey("  "), "no-ip");
+});
+
+// Per-caller get_page limit (2026-12-20): every get_page call reaches the site with one constant address, so
+// GET_PAGE_LIMITER holds each caller to a quarter of the shared site bucket before the site is called.
+const META = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
+function getPageCall(ip: string, env: Record<string, unknown>) {
+  return worker.fetch(new Request("https://mcp.turva.dev/mcp", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call", "Mcp-Name": "get_page", "CF-Connecting-IP": ip,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_page", arguments: { path: "/services" }, _meta: META } }),
+  }), env as Parameters<typeof worker.fetch>[1], ctx);
+}
+function countingSite() {
+  const state = { calls: 0 };
+  return { state, site: { async fetch() { state.calls++; return new Response("# Services\n", { status: 200, headers: { "Content-Type": "text/markdown" } }); } } };
+}
+// A limiter that lets each key through `quota` times, like the binding does per key.
+function quotaLimiter(quota: number) {
+  const seen = new Map<string, number>();
+  return { limit: async ({ key }: { key: string }) => { const n = (seen.get(key) ?? 0) + 1; seen.set(key, n); return { success: n <= quota }; } };
+}
+
+test("R7: get_page is limited per caller with a tool error, the site is not called, and a second caller is unaffected", async () => {
+  const { state, site } = countingSite();
+  const env = { SITE: site, GET_PAGE_LIMITER: quotaLimiter(2) };
+  for (let i = 0; i < 2; i++) {
+    const ok = (await (await getPageCall("198.51.100.1", env)).json()) as { result: { isError?: boolean } };
+    assert.notEqual(ok.result.isError, true, "within the quota");
+  }
+  assert.equal(state.calls, 2);
+  const limited = (await (await getPageCall("198.51.100.1", env)).json()) as { result: { isError?: boolean; content: { text: string }[] } };
+  assert.equal(limited.result.isError, true);
+  assert.match(limited.result.content[0]!.text, /get_page is limited to about 25 calls per 60 seconds per client/);
+  assert.doesNotMatch(limited.result.content[0]!.text, /198\.51\.100\.1|GET_PAGE_LIMITER|namespace/);
+  assert.equal(state.calls, 2, "a limited call never reaches the site");
+  const other = (await (await getPageCall("198.51.100.2", env)).json()) as { result: { isError?: boolean } };
+  assert.notEqual(other.result.isError, true, "another caller has its own budget");
+  assert.equal(state.calls, 3);
+});
+
+test("R9: wrangler.jsonc declares GET_PAGE_LIMITER with the numbers GET_PAGE_LIMIT carries, in a namespace of its own, below the site bucket", () => {
+  const conf = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  const block = /"name":\s*"GET_PAGE_LIMITER",\s*"namespace_id":\s*"(\d+)",\s*"simple":\s*\{\s*"limit":\s*(\d+),\s*"period":\s*(\d+)\s*\}/.exec(conf);
+  assert.ok(block, "the binding is declared");
+  assert.equal(Number(block[2]), GET_PAGE_LIMIT.requests);
+  assert.equal(Number(block[3]), GET_PAGE_LIMIT.windowSeconds);
+  assert.ok(!["1001", "2001"].includes(block[1]!), "not a namespace another Worker or binding uses");
+  assert.ok(GET_PAGE_LIMIT.requests <= 100 / 4, "at most a quarter of the site bucket of 100 per 60 seconds");
+  assert.match(readFileSync(new URL("../src/index.ts", import.meta.url), "utf8"), /interface Env \{[^}]*\bGET_PAGE_LIMITER\?: RateLimiterBinding;/);
+});
+
+test("R8: a missing GET_PAGE_LIMITER fails open and warns once without request data, and a throwing binding fails open", async () => {
+  resetGetPageLimiterWarningForTests();
+  const original = { warn: console.warn, error: console.error };
+  const warnings: unknown[][] = [];
+  console.warn = (...args: unknown[]) => { warnings.push(args); };
+  console.error = () => {};
+  try {
+    const { state, site } = countingSite();
+    for (let i = 0; i < 3; i++) {
+      const r = (await (await getPageCall("203.0.113.9", { SITE: site })).json()) as { result: { isError?: boolean } };
+      assert.notEqual(r.result.isError, true);
+    }
+    assert.equal(state.calls, 3);
+    assert.equal(warnings.length, 1, "one warning for three calls");
+    assert.match(warnings.flat().join(" "), /GET_PAGE_LIMITER/);
+    assert.doesNotMatch(warnings.flat().join(" "), /203\.0\.113\.9/);
+    const broken = { SITE: site, GET_PAGE_LIMITER: { limit: async () => { throw new Error("binding on fire"); } } };
+    const r = (await (await getPageCall("203.0.113.9", broken)).json()) as { result: { isError?: boolean } };
+    assert.notEqual(r.result.isError, true, "a binding error fails open");
+    assert.equal(state.calls, 4);
+  } finally {
+    console.warn = original.warn;
+    console.error = original.error;
+  }
 });

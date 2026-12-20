@@ -736,10 +736,13 @@ const READ_ONLY = {
 //   cut page would pass for the whole page.
 // The site Worker rate-limits by CF-Connecting-IP. Every get_page call whose path pageUrlFor accepts, on a deployment
 // that has the SITE binding, reaches the site and carries the same constant address from
-// the documentation range of RFC 3849, so all calls share one bucket there and no visitor's address leaves
-// this Worker. The price is that a burst of get_page calls from anyone can spend that bucket and get a 429 for
-// the next ones, which the tool reports as an error with its status. If the runtime replaces or drops the
-// header on a service binding, the site falls back to its own no-ip bucket, which has the same effect.
+// the documentation range of RFC 3849, so all calls share one bucket there (100 per 60 seconds, namespace 1001 in
+// turva-worker's wrangler.jsonc) and no visitor's address leaves this Worker. To keep one caller from spending that
+// bucket, each caller is first held to GET_PAGE_LIMIT calls per window by the GET_PAGE_LIMITER binding, keyed like
+// RATE_LIMITER, so a single caller stays well under the shared bucket. The shared bucket can still run out under
+// many callers at once, and the tool then reports the site's 429 as an error with its status. If the runtime
+// replaces or drops the header on a service binding, the site falls back to its own no-ip bucket, which has the
+// same effect.
 export interface SiteBinding {
   fetch(request: Request): Promise<Response>;
 }
@@ -749,6 +752,31 @@ const SITE_CLIENT_ADDRESS = "2001:db8::7475";
 const PAGE_PATH_MAX_LENGTH = 512;
 const PAGE_BODY_MAX_BYTES = 262_144;
 const PAGE_TIMEOUT_MS = 8_000;
+// Per-caller get_page quota. The shared site bucket holds 100 per 60 seconds, so a quarter of it per caller means one
+// caller cannot spend it alone. wrangler.jsonc declares the same two numbers and protocol.test.ts compares them.
+export const GET_PAGE_LIMIT = { requests: 25, windowSeconds: 60 } as const;
+
+// True when the call may go on. Fail open like RATE_LIMITER: a missing binding or a binding error lets the call
+// through, because the site's own bucket still stands behind it. The missing binding is warned about once per isolate.
+let warnedMissingGetPageLimiter = false;
+export function resetGetPageLimiterWarningForTests(): void {
+  warnedMissingGetPageLimiter = false;
+}
+async function getPageWithinLimit(limiter: { limit(options: { key: string }): Promise<{ success: boolean }> } | undefined, key: string): Promise<boolean> {
+  if (!limiter) {
+    if (!warnedMissingGetPageLimiter) {
+      warnedMissingGetPageLimiter = true;
+      console.warn("GET_PAGE_LIMITER binding is missing: get_page is served without a per-caller limit (failing open).");
+    }
+    return true;
+  }
+  try {
+    return (await limiter.limit({ key })).success;
+  } catch (err) {
+    console.error("get_page limiter error (failing open):", err instanceof Error ? err.stack : String(err));
+    return true;
+  }
+}
 
 export function pageUrlFor(path: unknown): { url: URL } | { refusal: string } {
   if (typeof path !== "string" || path === "") return { refusal: "path must be a non-empty string" };
@@ -1064,7 +1092,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.39",
+  version: "1.15.40",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1078,7 +1106,7 @@ const SERVER_INFO = {
 // tools.
 const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. get_page_index always sends one request to turva.dev, and get_page sends one for an accepted path and none for a refused path; neither reaches any other host. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
 
-function createServer(site?: SiteBinding): McpServer {
+function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean>): McpServer {
   const server = new McpServer(
     SERVER_INFO,
     {
@@ -1186,7 +1214,12 @@ function createServer(site?: SiteBinding): McpServer {
       inputSchema: pageInput,
       outputSchema: pageOutput,
     },
-    async ({ path }) => readSitePage(site, path),
+    async ({ path }) => {
+      if (getPageAllowed && !(await getPageAllowed())) {
+        return pageError(`get_page is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
+      }
+      return readSitePage(site, path);
+    },
   );
 
   return server;
@@ -2087,6 +2120,8 @@ interface RateLimiterBinding {
 
 interface Env {
   RATE_LIMITER?: RateLimiterBinding;
+  // Per-caller quota for get_page alone, in its own namespace (see wrangler.jsonc). Optional and fail open like RATE_LIMITER.
+  GET_PAGE_LIMITER?: RateLimiterBinding;
   // The turva-worker Worker, bound in wrangler.jsonc. Optional in the type because a test or a local run
   // may not have it, and get_page then answers with a tool error instead of failing.
   SITE?: SiteBinding;
@@ -2228,7 +2263,7 @@ export default {
       // a priming event, but the legacy lane is the Agents SDK adapter, which writes that stream and sends the response
       // itself as the first event. A reasoned exception, not an oversight: Tek-895 and project-do-not-fix.md say not to
       // bypass the SDK in the Worker. test/wave4.test.ts pins the current first event so an SDK change is noticed.
-      const handled = await withoutExceptionText(await createMcpHandler(() => createServer(env.SITE), {
+      const handled = await withoutExceptionText(await createMcpHandler(() => createServer(env.SITE, () => getPageWithinLimit(env.GET_PAGE_LIMITER, rateLimitKey(request.headers.get("CF-Connecting-IP")))), {
         route: "/mcp",
         corsOptions: MCP_CORS,
         allowedOriginHostnames: MCP_ALLOWED_ORIGIN_HOSTNAMES,
