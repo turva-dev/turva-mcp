@@ -227,7 +227,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-14",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-20",
     ],
   },
   sample_report: {
@@ -413,7 +413,7 @@ export const CONTACT = {
       "When an engagement gives turva.dev access to personal data a client controls, turva.dev is the client's processor and handles that data only on the client's written instructions.",
     ],
     server_logs: [
-      "Cloudflare records standard request logs, including IP address, user agent and requested path. The site's own Worker logs are kept for at most seven days, the longest retention Cloudflare offers for them.",
+      "Cloudflare records standard request logs, including IP address, user agent, requested path and query string. The site's own Worker logs are kept for at most seven days, the longest retention Cloudflare offers for them.",
       "When turva.dev analyzes a traffic spike, it reads the addresses behind it from Cloudflare's analytics. On the Pro plan this site uses, Cloudflare's security analytics documentation gives up to 31 days of both security analytics and security events. The site's rate limits count requests per IP address (the /64 prefix for IPv6) inside Cloudflare, and turva.dev does not store those counts. The analysis it saves keeps the network operator and the request counts without the addresses.",
       "Analyses saved before 25 September 2026 also held addresses, which were removed on 25 September 2026. A private version-history copy of those earlier versions is removed when the backup rotation described below replaces the corresponding backup, within 16 weeks.",
       "Cloudflare's own processing follows its privacy policy.",
@@ -498,7 +498,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-14",
+      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-20",
     ],
   },
 } as const;
@@ -1046,7 +1046,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.37",
+  version: "1.15.38",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
