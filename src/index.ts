@@ -19,7 +19,7 @@ export const SERVICES = {
   // Corrected 2026-09-28 (P4, 3rd round): named when an implementation add-on is bought.
   // Corrected 2026-10-22 (outside review, A2): reverse charge is named for business customers in another
   // EU member state, and outside the EU no Finnish VAT applies because the place of supply is outside Finland.
-  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. The correction add-on has a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit or its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev",
+  pricing_note: "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland. The MCP server security test, agent operations and MCP server design are scoped and quoted per engagement. The correction add-on has a fixed price and is sold only with the audit it follows, listed under bundled_implementation. The add-on can be bought together with the audit or its report, or after the report and before implementation starts. Active security testing is an add-on to the audit, priced by quote for each written scope, listed under quoted_add_ons. Request a quote: turva.dev. Listed prices exclude VAT and are valid until 2027-06-30.",
   currency: "EUR",
   vat_included: false,
   engagement: {
@@ -68,8 +68,8 @@ export const SERVICES = {
       duration: "2 weeks",
       duration_from: "agreed written kickoff",
       // Added 2026-11-22 (outside read P1): the two-target limit of the audit page, in its words, beside the price.
-      summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price.",
-      deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. You choose the day, and if you choose no day, the re-scan lapses. The written scope agreed before kickoff sets how many questions that round covers.",
+      summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price. Each hostname named in the written scope is one target: a site and its API count as two on different hostnames and one on the same.",
+      deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. You choose the day, and if you choose no day, the re-scan lapses. The written scope agreed before kickoff sets how many questions that round covers. I put each of 20 recorded questions to all three assistants named in the written scope. I read the finished report and approve it before it is sent. I do not reproduce each finding by hand.",
     },
     {
       id: "advisory",
@@ -109,7 +109,7 @@ export const SERVICES = {
       price: "on request",
       // Added 2026-11-21 with the service's section on /services. The wording follows that section.
       summary: "On request. One MCP server, tested from the outside with two test accounts that the client provides. A scripted walkthrough takes every tool the client's tool table allows through the same list of 18 checks, and two test runs with GLM 5.3 follow it. The test can be bought without an audit and starts only after a signed written authorization and a check that the client controls the target.",
-      deliverable: "A report of findings, each with its severity, a CVSS vector, the affected target, a command that reproduces it, redacted evidence and a recommended fix. With it come an executive summary of one page, a coverage matrix of tools and checks, a table of observations on a selection of the requirements of a named and dated version of the MCP specification, and a framework map against the OWASP MCP Top 10 in its beta version, the OWASP API Security Top 10 2023 and the OWASP Top 10 for LLM Applications 2025. The client also receives a list of questions for its own team, a timeline of the test traffic, the report on the delivery date set in the scope, and one round of written questions about the report, submitted within 14 calendar days of delivery and answered within five business days in one appendix. One retest of the reported findings within 30 days of the report, on a day you choose in writing in advance. If you choose no day, the retest lapses. The standard scope covers one MCP server at one endpoint address, at most 25 tools, at most 25 resources, resource templates and prompts in total, two test accounts and one environment. It excludes denial of service, load and stress testing, social engineering, review of source code and other MCP servers. A test does not certify that a server is safe, and it is not a compliance assessment.",
+      deliverable: "A report of findings, each with its severity, a CVSS vector, the affected target, a command that reproduces it, redacted evidence and a recommended fix. With it come an executive summary of one page, a coverage matrix of tools and checks, a table of observations on a selection of the requirements of a named and dated version of the MCP specification, and a framework map against the OWASP MCP Top 10 in its beta version, the OWASP API Security Top 10 2023 and the OWASP Top 10 for LLM Applications 2025. The client also receives a list of questions for its own team, a timeline of the test traffic, the report on the delivery date set in the scope, and one round of written questions about the report, submitted within 14 calendar days of delivery and answered within five business days in one appendix. One retest of the reported findings within 30 days of the report, on a day you choose in writing in advance. If you choose no day, the retest lapses. The standard scope covers one MCP server at one endpoint address, at most 25 tools, at most 25 resources, resource templates and prompts in total, two test accounts and one environment. It excludes denial of service, load and stress testing, social engineering, review of source code and other MCP servers. A test does not certify that a server is safe, and it is not a compliance assessment. The report follows a fixed template from turva.dev that holds no client material. GLM 5.3 fills it in and checks it against the test's own records. I read and approve it before it is sent, without reproducing each finding by hand.",
     },
     {
       id: "agent-operations",
@@ -169,7 +169,7 @@ export const SERVICES = {
       price: "on request",
       requires: "audit",
       sold_separately: false,
-      summary: "An add-on to the audit, priced by quote for each written scope. Tests the agent surfaces the audit reads, or your own AI agent or web application where the written scope says so, with GLM 5.3 and Burp Suite Professional for web traffic, and starts only after you sign a written authorization.",
+      summary: "An add-on to the audit, priced by quote for each written scope. Tests the agent surfaces the audit reads, or your own AI agent or web application where the written scope says so, with GLM 5.3 and Burp Suite Professional for web traffic, and starts only after you sign a written authorization. GLM 5.3 writes the report and checks it against the test's own records. I read and approve it before it is sent. I do not reproduce each finding by hand.",
     },
   ],
   // Added 2026-11-21 (Tek-886, Glama TDQS completeness): the contract terms and the sample report were only linked, so a
@@ -281,7 +281,7 @@ export const AGENT_READINESS = {
     {
       provider: "isitagentready.com",
       result: "100/100, Level 5 (Agent-Native)",
-      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score. The page also shows several checks across two other categories as optional rows that stay out of the score. In the recorded reading every check of the page's default run passes, optional rows and commerce included.",
+      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score. The page also shows several checks across two other categories as optional rows that stay out of the score. In the recorded reading every check of the page's default run passes, optional rows and commerce included. Cloudflare runs the scanner and also hosts this site, and scanner results can change. I publish the scanner API's raw response, unedited, at https://turva.dev/evidence/isitagentready-turva-dev-2026-12-08.json.",
       categories: {
         discoverability: "100/100",
         content: "100/100",
@@ -374,8 +374,8 @@ export const CONTACT = {
   location: "Tampere, Finland",
   engagement: "async_only",
   correspondence_languages: ["en", "fi"],
-  first_reply: "Within one business day, in writing, by email or Signal. LinkedIn messages have no set reply time.",
-  channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links.",
+  first_reply: "Within one business day, in writing, by email or Signal. LinkedIn messages have no set reply time. Weekends: no guaranteed response time.",
+  channel_note: "Email for longer messages, Signal for short questions. No calls and no calendar links. Reports are in English unless we agree on Finnish in the written scope.",
   how_to_start: [
     "Email the domain you want read and the question you want answered. That message opens the conversation about an audit, and the audit is ordered when your email reply confirms the written scope.",
     "The audit uses public information by default and does not require production credentials.",
@@ -390,7 +390,7 @@ export const CONTACT = {
     location: "Tampere, Pirkanmaa, Finland",
     // V2: the same postal address /company, /contact and /legal state.
     postal_address: "c/o turva.dev, P.O. Box 999, 42011 YRITYSLOKERO, Finland",
-    team: "One person. Clients work directly with Erik Rekola, from agreeing the scope to reading the findings.",
+    team: "One person. Clients work directly with Erik Rekola, from agreeing the scope to reading the findings. I do not use subcontractors.",
     background: "Erik Rekola is an independent consultant in Tampere. Before turva.dev, Erik Rekola worked hands-on with industrial and laboratory equipment from 2015 to 2021: paper machinery at UPM, medical washer-disinfectors at Franke, a clinical LC-MS/MS analyzer at Thermo Fisher Scientific and semiconductor production equipment at ASM International.",
     company_page: "https://turva.dev/company",
     legal_page: "https://turva.dev/legal",
@@ -942,6 +942,23 @@ function pageIndexPath(href: string): string | undefined {
 }
 
 const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+// MCP-8: a heading is compared with a surrounding ** or __ emphasis removed, so a bold "Agent endpoints" is still that section.
+const stripIndexEmphasis = (text: string) => text.replace(/^(\*\*|__)(.+)\1$/, "$2").trim();
+// MCP-8: removes a CommonMark closing sequence (trailing # characters after a space or a tab) from a heading's text.
+// Read with index scans: a regular expression with a lazy title and an optional closing group was polynomial on a
+// long run of spaces (independent check 2026-12-20, F2; CodeQL js/polynomial-redos is the class K31 fixed).
+export function stripClosingHashes(text: string): string {
+  const isBlank = (c: string) => c === " " || c === "\t";
+  let end = text.length;
+  while (end > 0 && isBlank(text[end - 1]!)) end -= 1;
+  let start = end;
+  while (start > 0 && text[start - 1] === "#") start -= 1;
+  if (start < end && (start === 0 || isBlank(text[start - 1]!))) {
+    end = start;
+    while (end > 0 && isBlank(text[end - 1]!)) end -= 1;
+  }
+  return text.slice(0, end);
+}
 
 // Parses the text of llms.txt: a level 2 heading opens a section, and a list item that starts with a markdown link
 // is a page. Every other line is ignored, including the blockquote and level 1 and level 3 headings. The section
@@ -980,11 +997,12 @@ export function parsePageIndex(text: string) {
   let skipped = 0;
   let inEndpointSection = false;
   for (const line of text.split(/\r?\n/)) {
-    const heading = /^##[ \t]+(\S.*)$/.exec(line);
+    // MCP-8: CommonMark ATX heading: 0 to 3 leading spaces and an optional closing sequence of # characters.
+    const heading = /^ {0,3}##[ \t]+(\S.*)$/.exec(line);
     if (heading !== null) {
-      sectionTitle = tidyIndexText(heading[1]!, PAGE_INDEX_SECTION_TITLE_MAX) || PAGE_INDEX_UNSECTIONED;
+      sectionTitle = tidyIndexText(stripClosingHashes(heading[1]!), PAGE_INDEX_SECTION_TITLE_MAX) || PAGE_INDEX_UNSECTIONED;
       section = undefined;
-      inEndpointSection = sectionTitle.toLowerCase() === PAGE_INDEX_ENDPOINT_SECTION.toLowerCase();
+      inEndpointSection = stripIndexEmphasis(sectionTitle).toLowerCase() === PAGE_INDEX_ENDPOINT_SECTION.toLowerCase();
       continue;
     }
     if (inEndpointSection) continue;
@@ -1046,8 +1064,8 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.38",
-  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
+  version: "1.15.39",
+  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
     { src: "https://turva.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
@@ -1103,7 +1121,7 @@ function createServer(site?: SiteBinding): McpServer {
     "get_agent_readiness",
     {
       title: "Agent-readiness score",
-      description: "Returns turva.dev's own agent-readiness reading from the independent scanner isitagentready.com, with the overall score and level, the category sub-scores and the measurement date. Use this when a user asks for turva.dev's agent-readiness score or level, or wants to check the claim behind the audit service. For web and email security scan results use get_security_evidence, and when a user asks for evidence in general, call both. The reading is compiled into the server and changes only on deploy, so check its date. The scanner link in the result opens the scanner's start page, where anyone can run a new check, and not the recorded reading.",
+      description: "Returns turva.dev's own agent-readiness reading from the independent scanner isitagentready.com, with the overall score and level, the category sub-scores and the measurement date. Use this when a user asks for turva.dev's agent-readiness score or level, or wants to check the claim behind the audit service. For web and email security scan results use get_security_evidence, and when a user asks for evidence in general, call both. It makes no network request: the reading is compiled into the server and changes only on deploy, so check its date. The scanner link in the result opens the scanner's start page, where anyone can run a new check, and not the recorded reading.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: readinessOutput,
