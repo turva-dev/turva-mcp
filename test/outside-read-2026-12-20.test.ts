@@ -48,10 +48,10 @@ test("MCP-1: the audit carries the hostname rule, the question count, the three 
 test("MCP-1d: the MCP server security test and active security testing carry the report template and work method sentences of their site pages", () => {
   const mcpTest = SERVICES.services.find((s) => s.id === "mcp-server-security-test");
   assert.ok(mcpTest, "the MCP server security test is in the catalogue");
-  assert.match(mcpTest.deliverable, /The report follows a fixed template from turva\.dev that holds no client material\. GLM 5\.3 fills it in and checks it against the test's own records\. I read and approve it before it is sent, without reproducing each finding by hand\./);
+  assert.match(mcpTest.deliverable, /The report follows a fixed template from turva\.dev that holds no client material\. The model fills it in and checks it against the test's own records\. I read and approve it before it is sent, without reproducing each finding by hand\./);
   const active = SERVICES.quoted_add_ons.find((s) => s.id === "active-security-testing");
   assert.ok(active, "active security testing is in the catalogue");
-  assert.match(active.summary, /GLM 5\.3 writes the report and checks it against the test's own records\. I read and approve it before it is sent\. I do not reproduce each finding by hand\./);
+  assert.match(active.summary, /The model writes the report and checks it against the test's own records\. I read and approve it before it is sent, without reproducing each finding by hand\./);
 });
 
 test("MCP-3: the scanner note says Cloudflare also hosts the site and links the raw response whose date is the measurement date", () => {

@@ -322,7 +322,7 @@ test("M12: privacy holds every section of the legal page's Privacy part and the 
   assert.equal("not_included" in p, false, "nothing is named as left out any more");
   assert.equal((p.ai_tools_in_security_work as string[]).length, 5);
   assert.equal((p.where_the_work_runs as string[]).length, 6);
-  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^Security work runs with GLM 5\.3, an open-weight model from Z\.AI published under its own GLM-5\.3 License\. It runs through Melious AI GmbH in Saarbr/);
+  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^Security work runs with DeepSeek V4\.1 Flash, an open-weight model from DeepSeek published under the MIT License\. It runs through Melious AI GmbH in Saarbr/);
   assert.match((p.where_the_work_runs as string[])[0]!, /^Work agreed with a client runs in a virtual machine kept apart from the rest of turva\.dev's workstation/);
 });
 
@@ -343,6 +343,6 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-13 (Tek-1001 P1): the changed closing sentences sit in the Client material paragraph of the privacy section, so the Privacy date moved too.
     // 2026-12-14 (round 34, Tek-1004): the lawful-basis sentence of the privacy section was reworded when its serial comma went, so the Privacy date moved.
     // 2026-12-20 (Codex no-slop content fixes): the server-log sentence names the query string, so the Privacy date moved again.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-20/);
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-21/);
   }
 });
