@@ -31,7 +31,7 @@
       "simple": { "limit": 100, "period": 60 }
     },
     {
-      // get_page alone: every get_page call reaches turva.dev with one constant client address, so
+      // get_page and get_page_index together: every call of either reaches turva.dev with one constant client address, so
       // all callers share turva-worker's site bucket (100 per 60 seconds, namespace 1001). This
       // binding holds each caller to 25 per 60 seconds, a quarter of that bucket, so one caller
       // cannot spend it. Own namespace_id, never 1001 or 2001, for the reason given above.

@@ -739,7 +739,9 @@ const READ_ONLY = {
 // the documentation range of RFC 3849, so all calls share one bucket there (100 per 60 seconds, namespace 1001 in
 // turva-worker's wrangler.jsonc) and no visitor's address leaves this Worker. To keep one caller from spending that
 // bucket, each caller is first held to GET_PAGE_LIMIT calls per window by the GET_PAGE_LIMITER binding, keyed like
-// RATE_LIMITER, so a single caller stays well under the shared bucket. The shared bucket can still run out under
+// RATE_LIMITER, so a single caller stays well under the shared bucket. get_page_index reaches the same bucket on every
+// call, so it draws on the same per-caller budget as get_page, under the same key (Strix deep run 2026-12-21,
+// Tek-1054): before that a caller could spend the shared bucket alone through get_page_index. The shared bucket can still run out under
 // many callers at once, and the tool then reports the site's 429 as an error with its status. If the runtime
 // replaces or drops the header on a service binding, the site falls back to its own no-ip bucket, which has the
 // same effect.
@@ -766,14 +768,14 @@ async function getPageWithinLimit(limiter: { limit(options: { key: string }): Pr
   if (!limiter) {
     if (!warnedMissingGetPageLimiter) {
       warnedMissingGetPageLimiter = true;
-      console.warn("GET_PAGE_LIMITER binding is missing: get_page is served without a per-caller limit (failing open).");
+      console.warn("GET_PAGE_LIMITER binding is missing: get_page and get_page_index are served without a per-caller limit (failing open).");
     }
     return true;
   }
   try {
     return (await limiter.limit({ key })).success;
   } catch (err) {
-    console.error("get_page limiter error (failing open):", err instanceof Error ? err.stack : String(err));
+    console.error("get_page and get_page_index limiter error (failing open):", err instanceof Error ? err.stack : String(err));
     return true;
   }
 }
@@ -1092,7 +1094,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.42",
+  version: "1.15.43",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1202,7 +1204,12 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
       inputSchema: noArguments,
       outputSchema: pageIndexOutput,
     },
-    async () => readSitePageIndex(site),
+    async () => {
+      if (getPageAllowed && !(await getPageAllowed())) {
+        return pageError(`get_page_index is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client, counted together with get_page. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
+      }
+      return readSitePageIndex(site);
+    },
   );
 
   server.registerTool(
@@ -1650,7 +1657,9 @@ const MAX_PARAMS_DEPTH = 64;
 // that holds more object keys than this, counted over the whole tree, is refused
 // before any schema runs. A client sends a few dozen keys; at 1 000 keys the schema check itself took
 // 1 to 2 ms and a whole request 5 to 7 ms (2026-12-06, Node 26.14).
-// Like the depth count, the count is iterative and stops as soon as the limit is passed.
+// Like the depth count, the count is iterative and stops as soon as the limit is passed. An array element counts
+// as one key too (Strix deep run 2026-12-21, Tek-1054): an array of 16 000 empty objects held no key at all, passed
+// this check and made the schema report one issue per element, about 32 700 issues for one 64 KiB body.
 const MAX_PARAMS_KEYS = 1000;
 
 function holdsMoreKeysThan(value: unknown, limit: number): boolean {
@@ -1660,10 +1669,8 @@ function holdsMoreKeysThan(value: unknown, limit: number): boolean {
     const current = pending.pop();
     if (typeof current !== "object" || current === null) continue;
     const children = Array.isArray(current) ? current : Object.values(current);
-    if (!Array.isArray(current)) {
-      keys += children.length;
-      if (keys > limit) return true;
-    }
+    keys += children.length;
+    if (keys > limit) return true;
     for (const child of children) pending.push(child);
   }
   return false;
@@ -2051,8 +2058,11 @@ async function guardMcpPost(request: Request): Promise<{ request: Request; liste
       // the security headers. ownAnswer runs only for a request the Worker refuses anyway, so a classifier
       // that throws gives the Worker's own refusal instead, as a request it does not throw on would get.
       // A deep tree of objects now holds more than MAX_PARAMS_KEYS keys and is answered below before
-      // ownAnswer, but a deep tree of arrays holds no keys and still reaches the classifier, which threw on
-      // an elicitation.form of arrays 3 000 levels deep: this catch is what answers that one (test M1b).
+      // ownAnswer, but a deep tree of arrays held no keys and still reached the classifier, which threw on
+      // an elicitation.form of arrays 3 000 levels deep. Since Tek-1054 an array element counts as a key, so
+      // that tree is refused at the key limit below; a tree of arrays within the key limit (at most 996 levels
+      // in the request shape of test M1b) still reaches the classifier, and this catch is what answers it if
+      // the classifier throws. No test now makes the classifier throw here: at 990 levels it answers normally.
       const ownAnswer = (answer: () => Response): Response => {
         let headerAnswer: Response | undefined;
         if (modern) {
@@ -2120,7 +2130,7 @@ interface RateLimiterBinding {
 
 interface Env {
   RATE_LIMITER?: RateLimiterBinding;
-  // Per-caller quota for get_page alone, in its own namespace (see wrangler.jsonc). Optional and fail open like RATE_LIMITER.
+  // Per-caller quota for get_page and get_page_index together, in its own namespace (see wrangler.jsonc). Optional and fail open like RATE_LIMITER.
   GET_PAGE_LIMITER?: RateLimiterBinding;
   // The turva-worker Worker, bound in wrangler.jsonc. Optional in the type because a test or a local run
   // may not have it, and get_page then answers with a tool error instead of failing.

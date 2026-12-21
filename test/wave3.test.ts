@@ -144,7 +144,8 @@ test("W1b: control: a response nested within the limit reaches the SDK as before
   const res = await post(`{"jsonrpc":"2.0","id":1,"result":${nestedObjects(62)}}`, {});
   assert.equal(res.status, 202);
   await res.text();
-  const flat = await post(`{"jsonrpc":"2.0","id":1,"result":{"a":[${Array.from({ length: 5000 }, () => 1).join(",")}]}}`, {});
+  // Since Tek-1054 an array element counts toward the key limit of 1 000, so the flat array stays under it.
+  const flat = await post(`{"jsonrpc":"2.0","id":1,"result":{"a":[${Array.from({ length: 900 }, () => 1).join(",")}]}}`, {});
   assert.equal(flat.status, 202, "a flat array is not a depth problem");
   await flat.text();
 });
@@ -227,18 +228,28 @@ test("M1: a deep _meta client-capabilities tree reads -32602 with the security h
   }
 });
 
-test("M1b: a deep tree of arrays, which holds no keys, is answered through ownAnswer's catch", async () => {
-  // The key limit does not see arrays, so this shape still reaches the classifier, which overflowed the
-  // stack on it at 3 000 levels (round 3 of the independent check, 2026-12-06). Without the catch in
-  // ownAnswer the RangeError leaves fetch and this test fails.
-  for (const depth of [3000, 10000]) {
+test("M1b: a deep tree of arrays is answered without a RangeError, within and past the key limit", async () => {
+  // The classifier overflowed the stack on this shape at 3 000 levels (round 3 of the independent check,
+  // 2026-12-06), and the catch in ownAnswer answers it. Since Tek-1054 an array element counts as a key, so
+  // 1 000, 3 000 and 10 000 levels are refused at the key limit before ownAnswer. With this request shape
+  // the params hold 5 object keys plus depth - 1 array elements, so 990 levels (994 keys, within the limit
+  // of 1 000) is the case that still goes through ownAnswer and the classifier. At that depth the classifier
+  // does not throw (measured 2026-12-21) and its own _meta envelope error wins, as a header-level answer does.
+  for (const depth of [990, 1000, 3000, 10000]) {
     const arrays = "[".repeat(depth) + "]".repeat(depth);
     const res = await post(modernList(`{"elicitation":{"form":${arrays}}}`), LIST_HEADERS);
     const text = await res.text();
-    assert.equal(res.status, 200, `${depth} levels`);
     assert.equal(res.headers.get("x-content-type-options"), "nosniff", `${depth} levels`);
-    assert.equal(JSON.parse(text).error.message, "Invalid params: params are nested more than 64 levels deep", `${depth} levels`);
     assert.doesNotMatch(text, /RangeError|call stack/, `${depth} levels`);
+    const error = JSON.parse(text).error;
+    if (depth + 4 <= 1000) {
+      assert.equal(res.status, 400, `${depth} levels`);
+      assert.equal(error.code, -32602, `${depth} levels`);
+      assert.match(error.message, /^Invalid _meta envelope/, `${depth} levels`);
+    } else {
+      assert.equal(res.status, 200, `${depth} levels`);
+      assert.equal(error.message, "Invalid params: params are nested more than 64 levels deep", `${depth} levels`);
+    }
   }
 });
 
@@ -287,6 +298,19 @@ test("M2d: a wide object beside a branch past the depth limit is answered before
   const narrow = await post(modernList(`{"experimental":{"deep_":${nestedObjects(65)}}}`), disagreeing);
   assert.equal(narrow.status, 400);
   assert.equal((await readJson(narrow)).error.code, -32020);
+});
+
+test("M2e: an array element counts as a key, so a wide array of empty objects is refused before any schema runs (Tek-1054)", async () => {
+  // Strix deep run 2026-12-21: an array of 16 000 empty objects held no object key, passed the key limit and made the
+  // schema report one issue per element, about 32 700 issues for one body under the 64 KiB cap.
+  const arrayOf = (n: number) => "[" + Array.from({ length: n }, () => "{}").join(",") + "]";
+  const wideBody = modernList(`{"experimental":{"x":${arrayOf(16000)}}}`);
+  assert.ok(wideBody.length < 65536, "the body is under the body cap");
+  const wide = await readJson(await post(wideBody, LIST_HEADERS));
+  assert.equal(wide.error.code, -32602);
+  assert.equal(wide.error.message, "Invalid params: params hold more than 1000 object keys");
+  const narrow = await readJson(await post(modernList(`{"experimental":{"x":${arrayOf(10)}}}`), LIST_HEADERS));
+  assert.notEqual(narrow.error?.message, "Invalid params: params hold more than 1000 object keys", "ten elements stay under the limit");
 });
 
 test("M2c: a notification or a client's response holding more than 1 000 object keys gets the plain 400", async () => {

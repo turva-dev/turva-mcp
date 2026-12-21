@@ -139,6 +139,37 @@ test("R7: get_page is limited per caller with a tool error, the site is not call
   assert.equal(state.calls, 3);
 });
 
+// Strix deep run 2026-12-21 (Tek-1054): get_page_index reaches the same shared site bucket on every call, so it draws
+// on the same per-caller budget as get_page, under the same key.
+function pageIndexCall(ip: string, env: Record<string, unknown>) {
+  return worker.fetch(new Request("https://mcp.turva.dev/mcp", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call", "Mcp-Name": "get_page_index", "CF-Connecting-IP": ip,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_page_index", arguments: {}, _meta: META } }),
+  }), env as Parameters<typeof worker.fetch>[1], ctx);
+}
+
+test("R10: get_page_index draws on the per-caller budget of get_page, a limited call never reaches the site, and a second caller is unaffected", async () => {
+  const { state, site } = countingSite();
+  const env = { SITE: site, GET_PAGE_LIMITER: quotaLimiter(2) };
+  await pageIndexCall("198.51.100.3", env);
+  await getPageCall("198.51.100.3", env);
+  assert.equal(state.calls, 2, "one index call and one page call within the shared quota");
+  const limited = (await (await pageIndexCall("198.51.100.3", env)).json()) as { result: { isError?: boolean; content: { text: string }[] } };
+  assert.equal(limited.result.isError, true);
+  assert.match(limited.result.content[0]!.text, /get_page_index is limited to about 25 calls per 60 seconds per client, counted together with get_page/);
+  assert.doesNotMatch(limited.result.content[0]!.text, /198\.51\.100\.3|GET_PAGE_LIMITER|namespace/);
+  assert.equal(state.calls, 2, "a limited index call never reaches the site");
+  const page = (await (await getPageCall("198.51.100.3", env)).json()) as { result: { isError?: boolean } };
+  assert.equal(page.result.isError, true, "the budget is shared with get_page");
+  assert.equal(state.calls, 2);
+  await pageIndexCall("198.51.100.4", env);
+  assert.equal(state.calls, 3, "another caller has its own budget");
+});
+
 test("R9: wrangler.jsonc declares GET_PAGE_LIMITER with the numbers GET_PAGE_LIMIT carries, in a namespace of its own, below the site bucket", () => {
   const conf = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   const block = /"name":\s*"GET_PAGE_LIMITER",\s*"namespace_id":\s*"(\d+)",\s*"simple":\s*\{\s*"limit":\s*(\d+),\s*"period":\s*(\d+)\s*\}/.exec(conf);

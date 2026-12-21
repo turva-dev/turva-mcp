@@ -1073,8 +1073,9 @@ test("P24b: control: nesting up to the limit is accepted exactly as before, one 
   const arrays = await readJson(await post(`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"cursor":"c","x":${"[".repeat(200)}${"]".repeat(200)}}}`));
   assert.equal(arrays.error?.code, -32602, "deep arrays are refused too");
   // A deep value that is not nested params (a long flat array) is not a depth problem.
-  const flat = await readJson(await post({ jsonrpc: "2.0", id: 3, method: "tools/list", params: { x: Array.from({ length: 5000 }, () => 1) } }));
-  assert.equal(flat.error, undefined, "a flat array of 5 000 numbers is accepted");
+  // Since Tek-1054 an array element counts toward the key limit of 1 000, so the flat array stays under it.
+  const flat = await readJson(await post({ jsonrpc: "2.0", id: 3, method: "tools/list", params: { x: Array.from({ length: 900 }, () => 1) } }));
+  assert.equal(flat.error, undefined, "a flat array of 900 numbers is accepted");
 });
 
 test("P24c: the same depth limit covers a body without an id: a clean 400, no internal error name, no unhandled rejection", async () => {
