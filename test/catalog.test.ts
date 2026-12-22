@@ -344,6 +344,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-13 (Tek-1001 P1): the changed closing sentences sit in the Client material paragraph of the privacy section, so the Privacy date moved too.
     // 2026-12-14 (round 34, Tek-1004): the lawful-basis sentence of the privacy section was reworded when its serial comma went, so the Privacy date moved.
     // 2026-12-20 (Codex no-slop content fixes): the server-log sentence names the query string, so the Privacy date moved again.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-21/);
+    // 2026-12-22 (Tek-1059): the privacy sections name the repository host, the removal of earlier versions and the Claude app, so the Privacy date moved.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-22/);
   }
 });
