@@ -1983,7 +1983,8 @@ test("K31: isNestedBracketLinkLine answers as the reference pattern does and sta
   const PS = String.fromCharCode(0x2029);
   const cases = ["- [Optional[T]](/x.md)", "- [Optional[T]](/x.md)  \t", "  * [a[b]](c)", "+\t[a[b]](c) x", "- [a[b]] (c)",
     "- [a](b[c](d)", "- [[](x)", "- [x[](y)", "- [a[b]](c)" + LS, "- [a[b" + PS + "]](c)", "- [a[b]](c)\r", "- [a[b]]()",
-    "- []](()", "-[a[b]](c)", "- [a[b]](c))", "- [a](b)", "- [a[](", "- [a[]()", "- [[]()", "- [](", "", "-", "- [", "- [a[b]](c)\n"];
+    "- []](()", "-[a[b]](c)", "- [a[b]](c))", "- [a](b)", "- [a[](", "- [a[]()", "- [[]()", "- [](", "", "-", "- [", "- [a[b]](c)\n",
+    "\t- [a[b]](c)", "\r- [a[b]](c)", "      - [a[b]](c)", "-   [a[b]](c)"];
   for (const line of cases) {
     assert.equal(isNestedBracketLinkLine(line), REF.test(line), JSON.stringify(line));
     if (OLD.test(line)) assert.equal(isNestedBracketLinkLine(line), true, "old match kept: " + JSON.stringify(line));
@@ -1991,15 +1992,37 @@ test("K31: isNestedBracketLinkLine answers as the reference pattern does and sta
   assert.equal(isNestedBracketLinkLine("+\t[a[b]](c) x"), true, "E-C: text after the link");
   assert.equal(isNestedBracketLinkLine("- [Optional[T]](https://turva.dev/x.md): a typed page"), true, "E-C: a described line");
   const pieces = ["-", "*", "+", " ", "\t", "[", "]", "(", ")", "](", "a", "\r", LS];
+  // mulberry32. The generator used until 2026-12-22 multiplied past 2^53, where a double drops the low bits, so it ran in
+  // a short cycle: 20 000 rounds gave 1 668 distinct lines and 5 of them matched. Half of the rounds now fill the skeleton
+  // of a nested-bracket link, every second one of them without its closing parenthesis, and the counts after the loop fail
+  // the test if the lines stop varying or stop matching.
   let seed = 20261201;
-  const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const next = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const filler = (max: number): string => {
+    let text = "";
+    const n = Math.floor(next() * max);
+    for (let k = 0; k < n; k += 1) text += pieces[Math.floor(next() * pieces.length)];
+    return text;
+  };
+  const seen = new Set<string>();
+  const matched = new Set<string>();
   for (let i = 0; i < 20000; i += 1) {
-    let line = i % 2 === 0 ? "- [" : "";
-    const n = Math.floor(next() * 12);
-    for (let k = 0; k < n; k += 1) line += pieces[Math.floor(next() * pieces.length)];
+    const shape = i % 4;
+    const line = shape === 0 ? "- [" + filler(12)
+      : shape === 1 ? filler(12)
+      : "- [" + filler(4) + "[" + filler(4) + "](" + filler(4) + (shape === 2 ? ")" : "") + filler(4);
+    seen.add(line);
+    if (REF.test(line)) matched.add(line);
     assert.equal(isNestedBracketLinkLine(line), REF.test(line), "generated #" + i + " " + JSON.stringify(line));
     if (OLD.test(line)) assert.equal(isNestedBracketLinkLine(line), true, "generated #" + i + ": old match kept");
   }
+  assert.ok(seen.size > 15_000, "the generator gives distinct lines: " + seen.size);
+  assert.ok(matched.size > 2_000, "enough of the lines match the reference: " + matched.size);
   const run = (n: number): number => {
     const t0 = performance.now();
     assert.equal(isNestedBracketLinkLine("- [" + "[](".repeat(n)), false);
