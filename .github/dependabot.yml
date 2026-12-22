@@ -29,7 +29,7 @@ updates:
       - dependency-name: "@cloudflare/workers-types"
         update-types: ["version-update:semver-major"]
       # @types/node is held on major 22 because the types' major tracks the Node major
-      # and engines declares a lower bound of ^22.18.0 (the CI matrix runs Node 22, 24
+      # and engines declares a lower bound of ^22.19.0 (the CI matrix runs Node 22, 24
       # and 26), so a major jump would type the tests against APIs the oldest supported
       # Node lacks. It moves by hand when the engines floor moves (Tek-663).
       - dependency-name: "@types/node"

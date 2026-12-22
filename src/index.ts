@@ -218,7 +218,7 @@ export const SERVICES = {
     ],
     intellectual_property: [
       "You own the deliverables produced for you. turva.dev retains its generic methods, templates and reusable code. You get a perpetual right to use the delivered code, including any of turva.dev's own parts built into it.",
-      "The live Agent API and the data it returns are turva.dev's. You may read, quote and link them. No other license to them is granted. The site's source code is MIT-licensed.",
+      "The live Agent API and the data it returns are turva.dev's. You may read, quote and link them. No other license to them is granted. The site's source code is MIT-licensed. The site's public text may be used for search and AI training, and quoted, or used in AI answers, with credit to Erik Rekola.",
     ],
     governing_law: [
       "Finnish law applies. Disputes are resolved in the District Court of Pirkanmaa, Finland.",
@@ -226,8 +226,8 @@ export const SERVICES = {
     // Added 2026-11-22 (outside read P6): the ## Updates section of the /legal twin, byte for byte, which says the terms apply
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
-      "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-21",
+      "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-21",
     ],
   },
   sample_report: {
@@ -497,8 +497,8 @@ export const CONTACT = {
     ],
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
-      "This page is updated when the terms or the privacy sections change. The terms apply to engagements started on or after the Terms date below, and the privacy sections apply from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-13\n- **Privacy last updated:** 2026-12-21",
+      "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-21",
     ],
   },
 } as const;
@@ -1094,7 +1094,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.43",
+  version: "1.15.44",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1106,7 +1106,7 @@ const SERVER_INFO = {
 // Each tool description repeats the routing to its neighbours, and this says it once for a
 // client that reads server/discover, or initialize on the 2025-era lane, before it lists the
 // tools.
-const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. get_page_index always sends one request to turva.dev, and get_page sends one for an accepted path and none for a refused path; neither reaches any other host. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
+const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. Within the limit below, get_page_index sends one request to turva.dev per call. get_page does the same for an accepted path and sends none for a refused path. Neither reaches any other host. The two share a limit of about 25 calls per 60 seconds per client, and a call above it returns a tool error without a request to turva.dev. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
 
 function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean>): McpServer {
   const server = new McpServer(
@@ -1199,7 +1199,7 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "get_page_index",
     {
       title: "Index of the pages of turva.dev",
-      description: "Lists the pages of turva.dev, read from the site's /llms.txt when you call it: the main pages, the sample report, the guides and the blog posts, grouped under the index's sections, each with a title and a path that get_page accepts as it stands. Use this when you do not know which pages exist or which path a page has, then call get_page with the path. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. It lists only turva.dev's own pages, each once, and it does not follow a redirect. A tool error comes back when the site answers with a status other than 2xx or with more than 262144 bytes, or when the index lists no pages.",
+      description: "Lists the pages of turva.dev, read from the site's /llms.txt when you call it: the main pages, the sample report, the guides and the blog posts, grouped under the index's sections, each with a title and a path that get_page accepts as it stands. Use this when you do not know which pages exist or which path a page has, then call get_page with the path. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. It lists only turva.dev's own pages, each once, and it does not follow a redirect. A tool error comes back when the index lists no pages or when the site answers with a status other than 2xx, with a content type other than text/markdown or text/plain or with more than 262144 bytes. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page, and a call above it returns a tool error without a request to turva.dev.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: pageIndexOutput,
@@ -1216,14 +1216,14 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "get_page",
     {
       title: "Page of turva.dev as markdown",
-      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call get_page_index first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request; a refused path sends none. It refuses a path outside turva.dev, an answer longer than 262144 bytes and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
+      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call get_page_index first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. A refused path sends none, and neither does a call above the limit of about 25 calls per 60 seconds per client, counted together with get_page_index. It refuses a path outside turva.dev, an answer longer than 262144 bytes, a content type other than text/markdown or text/plain and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
       annotations: READ_ONLY,
       inputSchema: pageInput,
       outputSchema: pageOutput,
     },
     async ({ path }) => {
       if (getPageAllowed && !(await getPageAllowed())) {
-        return pageError(`get_page is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
+        return pageError(`get_page is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client, counted together with get_page_index. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
       }
       return readSitePage(site, path);
     },

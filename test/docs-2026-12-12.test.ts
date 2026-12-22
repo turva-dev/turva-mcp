@@ -178,14 +178,16 @@ test("K3 R2: the cancellation paragraph of the mirrored terms keeps the sentence
 });
 
 // 2026-12-13 (Tek-1001 P1): the closing condition changed, so the date this test pins moved from 2026-12-04 to 2026-12-13.
-test("K3 R2: the terms date is 2026-12-13 in both places the mirror states it", () => {
-  const hits = source().match(/Terms last updated:\*\* 2026-12-13/g) ?? [];
+// 2026-12-22 (Tek-1058): the page-text sentence under intellectual_property moved it again.
+test("K3 R2: the terms date is 2026-12-22 in both places the mirror states it", () => {
+  const hits = source().match(/Terms last updated:\*\* 2026-12-22/g) ?? [];
   assert.equal(hits.length, 2);
 });
 
 test("K2 K9 K10 mirror: the three /legal fields carry the sentences the site now words them with", async () => {
   const terms = SERVICES.contract_terms.intellectual_property;
-  assert.equal(terms.at(-1), "The live Agent API and the data it returns are turva.dev's. You may read, quote and link them. No other license to them is granted. The site's source code is MIT-licensed.");
+  // 2026-12-22 (Tek-1058): the last sentence states how the site's public text may be used.
+  assert.equal(terms.at(-1), "The live Agent API and the data it returns are turva.dev's. You may read, quote and link them. No other license to them is granted. The site's source code is MIT-licensed. The site's public text may be used for search and AI training, and quoted, or used in AI answers, with credit to Erik Rekola.");
   assert.equal(terms.length, 2);
   const overview: readonly string[] = (CONTACT as any).privacy.overview;
   assert.deepEqual(overview, ["The site does not use analytics cookies, tracking pixels or third-party scripts. Cookies are described under Cookies below."]);
