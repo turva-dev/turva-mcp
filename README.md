@@ -116,7 +116,7 @@ The bundled snapshot records 100/100, Level 5 Agent-Native on [isitagentready.co
 | `GET /` | Minimal discovery JSON with the server name, transport and endpoint |
 | `GET /.well-known/mcp` | The same discovery JSON |
 | `GET /.well-known/glama.json` | Glama domain-verification document |
-| `OPTIONS` on any other path | `204` discovery CORS preflight |
+| `OPTIONS` on any other path | `204` discovery CORS preflight with `Allow: GET, HEAD, OPTIONS` |
 | Any method other than `GET`, `HEAD` or `OPTIONS` on any path other than `/mcp` and `/mcp/` | `405` with `Allow: GET, HEAD, OPTIONS` |
 | `GET` or `HEAD` on any other path | `404` |
 

@@ -66,8 +66,11 @@ test("M2: the discovery routes serve GET, HEAD and OPTIONS and refuse the rest",
     assert.equal(head.status, path === "/no-such-path" ? 404 : 200, path);
     assert.equal((await head.arrayBuffer()).byteLength, 0, path + ": HEAD is a GET without the body");
   }
-  const pre = await call("/", { method: "OPTIONS" });
-  assert.equal(pre.status, 204);
+  for (const path of ["/", "/.well-known/mcp", "/.well-known/glama.json", "/no-such-path"]) {
+    const pre = await call(path, { method: "OPTIONS" });
+    assert.equal(pre.status, 204, path);
+    assert.equal(pre.headers.get("allow"), "GET, HEAD, OPTIONS", path + ": OPTIONS names the same methods as the 405");
+  }
   // Round 16 (C7-1, 2026-09-03): POST and DELETE on / used to answer 200 with the same
   // body while the CORS header promised GET and OPTIONS, so the header was a claim the
   // routing did not keep.
