@@ -320,9 +320,9 @@ test("M12: privacy holds every section of the legal page's Privacy part and the 
     assert.ok(v.every((x) => !/\]\(/.test(x)), k + " carries no markdown link");
   }
   assert.equal("not_included" in p, false, "nothing is named as left out any more");
-  assert.equal((p.ai_tools_in_security_work as string[]).length, 5);
+  assert.equal((p.ai_tools_in_security_work as string[]).length, 6);
   assert.equal((p.where_the_work_runs as string[]).length, 6);
-  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^Security work runs with DeepSeek V4\.1 Flash, an open-weight model from DeepSeek published under the MIT License\. It runs through Melious AI GmbH in Saarbr/);
+  assert.match((p.ai_tools_in_security_work as string[])[0]!, /^The testing in security work runs with DeepSeek V4\.1 Flash, an open-weight model from DeepSeek published under the MIT License\. It runs through Melious AI GmbH in Saarbr/);
   assert.match((p.where_the_work_runs as string[])[0]!, /^Work agreed with a client runs in a virtual machine kept apart from the rest of turva\.dev's workstation/);
 });
 
