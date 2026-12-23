@@ -348,6 +348,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-14 (round 34, Tek-1004): the lawful-basis sentence of the privacy section was reworded when its serial comma went, so the Privacy date moved.
     // 2026-12-20 (Codex no-slop content fixes): the server-log sentence names the query string, so the Privacy date moved again.
     // 2026-12-22 (Tek-1059): the privacy sections name the repository host, the removal of earlier versions and the Claude app, so the Privacy date moved.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-22/);
+    // 2026-12-23 (Tek-1066): the Team plan paragraph says that three more of Anthropic's retention rules apply to that plan, so the Privacy date moved.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-23/);
   }
 });

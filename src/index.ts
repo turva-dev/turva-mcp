@@ -227,7 +227,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-22",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-23",
     ],
   },
   sample_report: {
@@ -462,8 +462,9 @@ export const CONTACT = {
       "Security headers are the response headers that set a browser security policy: Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy and Cross-Origin-Resource-Policy, together with the report-only forms of those that have one. In an MCP server security test, Claude fills in and checks the whole report on a fixed template from turva.dev that holds no client material. The test's scripted walkthrough uses no AI model.",
       "Apart from DeepSeek's testing, client material, including test records and what is read from a client's public site, is processed only under Anthropic's commercial terms, through a Claude Team plan or the Anthropic API. If the client asks, the engagement agreement can instead have DeepSeek V4.1 Flash process all client material, the checking and writing in security work included, on the terms the section AI tools in security work describes. The recorded questions of an audit are put to the assistants named in the written scope in anonymous sessions. They contain only the public product name and the question text, never client material.",
       "The commercial terms do not allow Anthropic to train models on client material. Anthropic's data processing addendum and the standard contractual clauses named under International transfers apply.",
-      "Anthropic's retention article says that for the Anthropic API it deletes inputs and outputs within 30 days of receipt or generation. The exceptions it names are a service with longer retention, a different agreement, enforcement of its Usage Policy and the law. The same article says that inputs and outputs its systems flag under its Usage Policy are kept for up to two years, and their trust and safety classification scores for up to seven years. Feedback sent to Anthropic is kept for five years. The article also names limited retention for safety review of the models it calls covered models.",
+      "Anthropic's retention article says that for the Anthropic API it deletes inputs and outputs within 30 days of receipt or generation. The exceptions it names are a service with longer retention, a different agreement, enforcement of its Usage Policy and the law.",
       "On the Team plan, client work is done only in local Claude Code, whose data usage page gives a standard retention of 30 days.",
+      "For both, the article says that inputs and outputs flagged by Anthropic's systems under its Usage Policy are kept for up to two years, and their trust and safety classification scores for up to seven years. It also names limited retention for safety review of what it calls covered models. Feedback sent to Anthropic is kept for five years.",
       "For client work, the AI tool is instructed to work only in the client's own folder inside the virtual machine. The folder holds only the files the task needs. Credentials are held in an encrypted vault and read by scripts at runtime, so no secret sits in a file.",
       "The one exception is a client's test credentials for active security testing or the MCP server security test. They are made available to the test run in the virtual machine only during the test or retest window and are removed from it when that window ends. A copy can remain in the workstation's disk images until the rotation described under Client material replaces them.",
       "In active security testing and the MCP server security test the tools send test traffic only to the targets named in the client's signed authorization. Material a client wants excluded from AI tooling is named in the non-disclosure agreement and excluded.",
@@ -507,7 +508,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-22",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-23",
     ],
   },
 } as const;
@@ -1103,7 +1104,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.48",
+  version: "1.15.49",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
