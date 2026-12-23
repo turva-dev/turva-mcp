@@ -68,7 +68,7 @@ export const SERVICES = {
       duration: "2 weeks",
       duration_from: "agreed written kickoff",
       // Added 2026-11-22 (outside read P1): the two-target limit of the audit page, in its words, beside the price.
-      summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price. Each hostname named in the written scope is one target: a site and its API count as two on different hostnames and one on the same.",
+      summary: "Fixed scope. An independent public scanner runs against the site or API, followed by a manual review and a written report with a prioritized fix list. The audit covers up to two targets named in the written scope, at one fixed price. Each hostname named in the written scope is one target: a site and its API count as two on different hostnames and one on the same.",
       deliverable: "A measured baseline, a clear plan for what to fix first, and, for each finding, a concrete fix instruction and, where leaving the gap open is justified, the reason as well, with a link to the matching guide on turva.dev where a guide covers that surface. You also receive the recorded AI questions and answers, one round of written follow-up questions submitted within 14 calendar days of the report and answered within five business days, and one re-scan within 30 days of the report, or within 30 days of the delivered corrections when the correction add-on is bought. You choose the day, and if you choose no day, the re-scan lapses. The written scope agreed before kickoff sets how many questions that round covers. I put each of 20 recorded questions to all three assistants named in the written scope. I read the finished report and approve it before it is sent. I do not reproduce each finding by hand.",
     },
     {
@@ -1104,7 +1104,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.49",
+  version: "1.15.50",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1590,6 +1590,8 @@ export async function withoutExceptionText(res: Response): Promise<Response> {
 // so it equals the origin of its own parse. The SDK compares the hostname only, which let a
 // path, userinfo, a fragment or a trailing slash through. An empty value is present and
 // malformed, the same as the literal null; an absent header is a non-browser client and passes.
+// The Workers runtime leaves out a header whose value is empty, so there such a request reads as
+// one without the header (measured 2026-12-23, in workerd and in production).
 // http://turva.dev and https://turva.dev:8443 are serialized origins and stay accepted (see the
 // comment on MCP_ALLOWED_ORIGIN_HOSTNAMES). The message text is the SDK's own.
 // The refusal text echoes the caller's Origin, which the platform allows to be several

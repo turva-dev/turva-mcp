@@ -59,6 +59,21 @@ function constantOf(name: string): number {
   return Number(m![1]);
 }
 
+// 2026-12-23: the excerpt in the README had stayed behind get_contact, and the summary of the audit did not name its manual review.
+test("the README's excerpt of get_contact says what the tool answers", () => {
+  const block = /```json\n(\{\s*"email"[\s\S]*?\n\})\n```/.exec(read("../README.md").replace(/\r\n/g, "\n"));
+  assert.ok(block, "the README shows an excerpt");
+  const excerpt = Object.entries(JSON.parse(block![1]));
+  assert.ok(excerpt.length > 3);
+  for (const [key, value] of excerpt) assert.deepEqual((CONTACT as Record<string, unknown>)[key], value, key);
+});
+
+test("get_services names the manual review and the report in the summary of the audit, and the recorded answers in what it delivers", () => {
+  const audit = SERVICES.services.find((s) => s.id === "audit")!;
+  assert.match(audit.summary, /public scanner runs .* followed by a manual review and a written report/);
+  assert.match(audit.deliverable, /recorded AI questions and answers/);
+});
+
 test("K23 R29: docs/protocol.md states the depth and key limits the code enforces", () => {
   const doc = protocolDoc();
   const depth = constantOf("MAX_PARAMS_DEPTH");
