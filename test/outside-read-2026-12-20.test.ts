@@ -48,6 +48,8 @@ test("MCP-1: the audit carries the hostname rule, the question count, the three 
 test("MCP-1d: the MCP server security test and active security testing carry the report template and work method sentences of their site pages", () => {
   const mcpTest = SERVICES.services.find((s) => s.id === "mcp-server-security-test");
   assert.ok(mcpTest, "the MCP server security test is in the catalogue");
+  // Tek-1064 (2026-12-22): the test is for a server that requires authentication, as its section on the services page says.
+  assert.match(mcpTest.summary, /^On request\. One MCP server that requires authentication, .* A server without authentication is quoted separately\./);
   assert.match(mcpTest.deliverable, /The report follows a fixed template from turva\.dev that holds no client material\. By default Claude fills it in and checks it against the test's records\. I read and approve it before it is sent, without reproducing findings by hand\./);
   const active = SERVICES.quoted_add_ons.find((s) => s.id === "active-security-testing");
   assert.ok(active, "active security testing is in the catalogue");
