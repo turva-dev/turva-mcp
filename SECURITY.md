@@ -9,9 +9,9 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-12-20 with `npm audit --omit=dev`, which
+None in the runtime tree. Checked 2026-12-23 with `npm audit --omit=dev`, which
 reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. The
-whole tree had held one advisory, GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which
+development tree had last held one advisory, GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which
 `miniflare` pulls in through wrangler. The advisory covers 8.0.0 to 8.22.2 and was in
 the development tree only. Since wrangler 4.171.1, `miniflare` 5.20261203.0-beta
 declares `ws` at exactly 8.23.1, so the `overrides` entry that had forced `ws` to

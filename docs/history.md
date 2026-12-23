@@ -4,6 +4,15 @@ This page holds dated history moved out of the README and SECURITY.md of turva-m
 
 ## Closed advisories
 
+A low-severity advisory published on 2026-12-22, GHSA-fchq-xxfc-3c5m, covers the
+transitive package `hono` 4.13.18, which `@modelcontextprotocol/sdk` 1.32.2 pulls
+in. It reports that Hono's AWS Lambda adapter built the request URL from an
+unchecked `Host` header. CI fails only on a moderate or higher advisory, so it
+stayed green. The lockfile moved to `hono` 4.13.28 on 2026-12-23, inside the
+range that the SDK declares. The source map of the Worker bundle lists no file
+from `hono`, and the built `index.js` was byte-identical before and after the
+change.
+
 A critical advisory source in one transitive package stopped the dependency
 audit on 2026-12-01. `cross-spawn` 7.0.6, which
 `@modelcontextprotocol/client` 2.4.0 and `@modelcontextprotocol/sdk` 1.32.2 pull
