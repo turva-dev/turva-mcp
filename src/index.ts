@@ -322,7 +322,7 @@ export const SECURITY_EVIDENCE = {
       url: "https://internet.nl/mail/turva.dev/",
     },
   ],
-  note: "We publish our own domain's scan results as proof that we follow the same practices we recommend to clients.",
+  note: "I publish the dated scan results of turva.dev's own domain, so anyone can run the same checks and compare.",
 } as const;
 
 // measured-result says what the site says of the audit: the promise covers the fixes the
@@ -340,7 +340,7 @@ export const PRINCIPLES = {
     // ("Technical fixes are checked with the relevant scanner or a direct test ... The
     // follow-up shows both readings and any changes in the method").
     { id: "measured-result", title: "Each fix is checked and recorded", rationale: "Once the fixes the audit report names are implemented, the follow-up checks each one with the relevant scanner or a direct test and records both readings and any change in the method, even when no score moves." },
-    { id: "transparency", title: "Open and verifiable", rationale: "Backed by a registered business, Business ID 3600281-7, Finland. Our own domain's scores are publicly verifiable." },
+    { id: "transparency", title: "Open and verifiable", rationale: "Backed by a registered business, Business ID 3600281-7, Finland. The scores of turva.dev's own domain are publicly verifiable." },
   ],
 } as const;
 
@@ -1104,7 +1104,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.50",
+  version: "1.15.51",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

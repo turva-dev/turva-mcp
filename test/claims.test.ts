@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import worker, { AGENT_READINESS, SECURITY_EVIDENCE } from "../src/index.ts";
+import worker, { AGENT_READINESS, CONTACT, PRINCIPLES, SECURITY_EVIDENCE, SERVICES } from "../src/index.ts";
 
 // Published prose that no other test read until audit round 24: the SECURITY.md audit date
 // and the README claims about the tool list, the header rules, the Accept rules, the
@@ -238,4 +238,25 @@ test("K7: the README statement that observability is disabled matches wrangler.j
   assert.notEqual(observabilityProblem(README, WRANGLER.replace(/("observability"\s*:\s*\{\s*"enabled"\s*:\s*)false/, "$1true")), null, "enabled true fails");
   assert.notEqual(observabilityProblem(README, '  // "observability": { "enabled": false }\n  "name": "x"'), null, "a commented-out setting fails");
   assert.notEqual(observabilityProblem(README.replace("observability is disabled", "observability is on"), WRANGLER), null, "a changed README fails");
+});
+
+// ---- What the tools return: one person runs turva.dev --------------------------------
+
+// The only "we" is the client and turva.dev agreeing on something. get_security_evidence said "We publish our own domain's scan results",
+// next to a get_contact that names one person (Antigravity run of 2026-12-24, AE5).
+function voiceProblem(text: string): string | null {
+  for (const m of text.matchAll(/\b(?:[Ww]e|[Uu]s|[Oo]urs?)\b/g)) if (!/^we agree\b/i.test(text.slice(m.index))) return text.slice(Math.max(0, m.index - 40), m.index + 60);
+  return null;
+}
+
+test("K8: the texts of the tools speak for one person, except where the client and turva.dev agree on something", async () => {
+  const listed = await post({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } }, { ...CURRENT, ...BOTH_ACCEPT, "Mcp-Method": "tools/list" });
+  assert.equal(listed.status, 200);
+  const served = [SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT].map((data) => JSON.stringify(data));
+  const descriptions = await listed.text();
+  assert.ok(descriptions.includes("get_security_evidence"), "the list of the tools was read");
+  for (const text of [...served, descriptions]) assert.equal(voiceProblem(text), null);
+  assert.notEqual(voiceProblem("We publish our own domain's scan results."), null, "the sentence of 1.15.50 fails");
+  assert.notEqual(voiceProblem("Our own domain's scores are publicly verifiable."), null, "the principle of 1.15.50 fails");
+  assert.equal(voiceProblem("We agree the scope in writing before work starts."), null);
 });
