@@ -97,7 +97,7 @@ Seven read-only tools, each idempotent. Each returns its data as `structuredCont
 | `get_principles` | The principles covering written work, access and verification |
 | `get_contact` | Who runs turva.dev, its business details and legal page, the contact channels, the first-reply time, the first steps to start an audit and every privacy section of the legal page |
 | `get_page_index` | The pages of turva.dev, read from the site's `/llms.txt` when the tool is called: the main pages, the sample report, the guides and the blog posts, grouped by the index's own sections, each with its title and a path that `get_page` accepts as it stands. Also the number of pages listed and of links not listed. It takes no arguments |
-| `get_page` | The markdown of one page on turva.dev, read from the site when the tool is called, by path. Find the paths with `get_page_index`; a call with `/llms.txt` returns the raw index. The result holds the path, the HTTP status, the content type, the text and its size in bytes |
+| `get_page` | The markdown of one page on turva.dev, read from the site when the tool is called, by path. Find the paths with `get_page_index`. A call with `/llms.txt` returns the raw index. The result holds the path, the HTTP status, the content type, the text and its size in bytes |
 
 ## Evidence
 

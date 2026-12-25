@@ -260,3 +260,22 @@ test("K8: the texts of the tools speak for one person, except where the client a
   assert.notEqual(voiceProblem("Our own domain's scores are publicly verifiable."), null, "the principle of 1.15.50 fails");
   assert.equal(voiceProblem("We agree the scope in writing before work starts."), null);
 });
+
+// Two sentences are two sentences: no text joins them with a semicolon, as on the site (Tek-1079). Only the parameter of a header value,
+// as in "text/html; charset=utf-8", may follow one. An error that a call returns is not read here.
+const joined = (text: string): string | null => {
+  const m = /;\s+(?![\w-]+=)\S/.exec(text);
+  return m && text.slice(Math.max(0, m.index - 60), m.index + 60);
+};
+
+test("K9: no data or description of a tool and no instruction of the server goes on after a semicolon", async () => {
+  const listed = await post({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } }, { ...CURRENT, ...BOTH_ACCEPT, "Mcp-Method": "tools/list" });
+  const strings = (v: unknown): string[] => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+  const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claims.test", version: "0" } } }, BOTH_ACCEPT);
+  const greeting = await init.text();
+  assert.ok(greeting.includes("Seven read-only tools"), "the instructions were read");
+  const texts = [...strings([SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT]), await listed.text(), greeting];
+  assert.ok(texts.length > 60, `${texts.length} texts`);
+  assert.deepEqual(texts.map(joined).filter(Boolean), []);
+  assert.notEqual(joined("no logging by default; auth and an audit trail follow the data"), null, "the summary of 1.15.51 fails");
+});

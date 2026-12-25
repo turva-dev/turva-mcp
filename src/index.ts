@@ -130,7 +130,7 @@ export const SERVICES = {
       name: "MCP server design",
       url: "https://turva.dev/services#mcp-server-design",
       price: "on request",
-      summary: "On request. Read-only discovery tools over Streamable HTTP. For public, non-sensitive data, no auth surface and no logging by default; auth and an audit trail follow the data and the misuse model.",
+      summary: "On request. Read-only discovery tools over Streamable HTTP. For public, non-sensitive data, no auth surface and no logging by default. Auth and an audit trail follow the data and the misuse model.",
       // Corrected 2026-09-28 (V08-U2): "without becoming an abuse vector" promised an
       // unconditional result; /services.md names what still needs considering per tool.
       // Corrected 2026-09-28 (Tek-528, S3 P3/M1/M2/M4/M5/M7/M8): the deliverable named
@@ -276,7 +276,7 @@ export const AGENT_READINESS = {
   // Corrected 2026-09-28 (V08-N01, 3rd round): "the live links below carry the current
   // reading" implied that following the url shows the recorded score; it opens the
   // scanner's start page instead, matching what the homepage says about the same link.
-  note: "Scores are a point-in-time reading by an independent public scanner, not a permanent state; the scan url opens the scanner's start page, where a new check can be run, and does not show the recorded reading itself.",
+  note: "Scores are a point-in-time reading by an independent public scanner, not a permanent state. The scan url opens the scanner's start page, where a new check can be run, and does not show the recorded reading itself.",
   scans: [
     {
       provider: "isitagentready.com",
@@ -1104,7 +1104,7 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.51",
+  version: "1.15.52",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
