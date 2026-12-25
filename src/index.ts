@@ -519,7 +519,7 @@ export const CONTACT = {
 // not name, and test/protocol.test.ts calls every tool: a field added above without its
 // schema fails the tests before it can fail a client.
 //
-// The six tools other than get_page read no input. noArguments makes their published inputSchema say so with
+// The six tools other than get_page and search_pages read no input. noArguments makes their published inputSchema say so with
 // additionalProperties false, and a call that passes an argument anyway gets a tool error, a
 // result with isError set to true, which is how the SDK reports every input validation failure.
 const noArguments = z.strictObject({});
@@ -674,10 +674,10 @@ const contactOutput = z.strictObject({
   }).describe("The privacy sections of the legal page, every paragraph of every section listed, quoted as the page words them. A markdown link is reduced to its text."),
 });
 
-// get_page is the one tool with an input, and get_page and get_page_index are the two that read something at call time. The path is
-// checked by pageUrlFor below, and the length limit here is what a client sees in tools/list.
+// get_page and search_pages are the two tools with an input, and they and get_page_index are the three that read something at call
+// time. The path is checked by pageUrlFor below, and the length limit here is what a client sees in tools/list.
 const pageInput = z.strictObject({
-  path: z.string().max(512).describe("A path on turva.dev that starts with a single slash, has no query string and is in normal form, for example /guides/llms-txt or /agent-readiness-audit. Call get_page_index to list the paths."),
+  path: z.string().max(512).describe("A path on turva.dev that starts with a single slash, has no query string and is in normal form, for example /guides/llms-txt or /agent-readiness-audit. Call search_pages to find a path by topic or get_page_index to list them all."),
 });
 
 const pageOutput = z.strictObject({
@@ -704,6 +704,25 @@ const pageIndexOutput = z.strictObject({
   })).describe("The sections of the index in its order. A section with no listed page is left out."),
 });
 
+// search_pages (Tek-1083) takes one query and asks the site's own search at /.well-known/search, which answers in
+// Markdown. The site refuses a query above 200 UTF-16 code units. The schema's max counts code points, as JSON Schema
+// does, so searchSitePages counts the code units itself before the site is asked.
+const SEARCH_QUERY_MAX_LENGTH = 200;
+const searchInput = z.strictObject({
+  query: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH).describe("The words or the question to search for, for example how to serve markdown to agents. The pages are in English. At most 200 UTF-16 code units, with at least one word of two characters. Leave out personal data, because the site can pass the text on to Cloudflare AI Search."),
+});
+
+const searchOutput = z.strictObject({
+  query: z.string().describe("The query, as given."),
+  answered_by: z.enum(["ai_search", "keyword"]).describe("The search that answered. ai_search is Cloudflare AI Search, which matches by meaning and by keyword. keyword is the site's own keyword match, which answers when AI Search does not."),
+  count: z.number().describe("The number of pages listed in results, at most 10. Zero means that the search found no page."),
+  results: z.array(z.strictObject({
+    path: z.string().describe("The path of the page's markdown on turva.dev, which ends in .md. Pass it to get_page as it stands."),
+    title: z.string().describe("The title of the page."),
+    description: z.string().describe("The page's own short description, or an empty string when the search gives none."),
+  })).describe("The pages the search found, best match first. The last ones can be only loosely related to the query, so read a page before you rely on it."),
+});
+
 // Every tool returns its data twice: as structuredContent, which its outputSchema describes,
 // and as the same JSON in a text block for clients that read text only, as the revision
 // recommends. Both come from the one object, so they cannot drift apart.
@@ -714,11 +733,11 @@ function dataResult(data: Record<string, unknown>) {
   };
 }
 
-// Read-only annotations, identical on all seven tools. Declared once so the seven
+// Read-only annotations, identical on all eight tools. Declared once so the eight
 // registrations cannot drift apart, which is the same failure class the signed
-// server card has already produced twice. openWorldHint is false for get_page too: it
-// reads turva.dev's own site through a service binding and nothing else, so the set of
-// things it can reach is closed.
+// server card has already produced twice. openWorldHint is false for get_page and search_pages
+// too: they read turva.dev's own site through a service binding and nothing else, so the set of
+// things they can reach is closed.
 const READ_ONLY = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -726,9 +745,9 @@ const READ_ONLY = {
   openWorldHint: false,
 } as const;
 
-// get_page (Tek-908) and get_page_index (Tek-915). The five other tools return objects compiled into this Worker.
-// These two read the site when they are called and share readSiteText, which reads a page of
-// turva.dev when it is called, and the design below keeps that from becoming a general fetch:
+// get_page (Tek-908), get_page_index (Tek-915) and search_pages (Tek-1083). The five other tools return objects compiled
+// into this Worker. These three read the site when they are called and share readSiteUrl, and the design below keeps
+// that from becoming a general fetch:
 // - The only thing it can call is the SITE service binding, which wrangler.jsonc points at the turva-worker
 //   Worker. A service binding never leaves Cloudflare and cannot be pointed at another host, so nothing the
 //   caller sends can reach a different origin, and this code never calls the global fetch.
@@ -738,6 +757,8 @@ const READ_ONLY = {
 //   none of the characters " < > ` { } that the URL parser would percent-encode, and
 //   the URL parser must give back the same path unchanged under the origin https://turva.dev. A path with a
 //   scheme, userinfo or another host cannot start with a single slash, so it never gets that far.
+// - The one address with a query string is the site search, and search_pages builds it itself: the path is a constant
+//   and the caller's text is set as the value of q, so it cannot change the path, the host or another parameter.
 // - A redirect is not followed. The site's page redirects (trailing slash, letter case, retired paths) are 301
 //   answers with an absolute https://turva.dev Location, so the tool names the target path and the caller asks
 //   again, which keeps one call to one subrequest. Not every redirect stays on turva.dev: host-meta, webfinger
@@ -750,9 +771,10 @@ const READ_ONLY = {
 // the documentation range of RFC 3849, so all calls share one bucket there (100 per 60 seconds, namespace 1001 in
 // turva-worker's wrangler.jsonc) and no visitor's address leaves this Worker. To keep one caller from spending that
 // bucket, each caller is first held to GET_PAGE_LIMIT calls per window by the GET_PAGE_LIMITER binding, keyed like
-// RATE_LIMITER, so a single caller stays well under the shared bucket. get_page_index reaches the same bucket on every
-// call, so it draws on the same per-caller budget as get_page, under the same key (Strix deep run 2026-12-21,
-// Tek-1054): before that a caller could spend the shared bucket alone through get_page_index. The shared bucket can still run out under
+// RATE_LIMITER, so a single caller stays well under the shared bucket. get_page_index and search_pages reach the same
+// bucket, so they draw on the same per-caller budget as get_page, under the same key (Strix deep run 2026-12-21,
+// Tek-1054): before that a caller could spend the shared bucket alone through get_page_index. The billed AI Search queries have
+// a rate limit of their own in the site Worker, which counts these searches together with the site's own. The shared bucket can still run out under
 // many callers at once, and the tool then reports the site's 429 as an error with its status. If the runtime
 // replaces or drops the header on a service binding, the site falls back to its own no-ip bucket, which has the
 // same effect.
@@ -779,16 +801,24 @@ async function getPageWithinLimit(limiter: { limit(options: { key: string }): Pr
   if (!limiter) {
     if (!warnedMissingGetPageLimiter) {
       warnedMissingGetPageLimiter = true;
-      console.warn("GET_PAGE_LIMITER binding is missing: get_page and get_page_index are served without a per-caller limit (failing open).");
+      console.warn("GET_PAGE_LIMITER binding is missing: get_page, get_page_index and search_pages are served without a per-caller limit (failing open).");
     }
     return true;
   }
   try {
     return (await limiter.limit({ key })).success;
   } catch (err) {
-    console.error("get_page and get_page_index limiter error (failing open):", err instanceof Error ? err.stack : String(err));
+    console.error("get_page, get_page_index and search_pages limiter error (failing open):", err instanceof Error ? err.stack : String(err));
     return true;
   }
+}
+
+// The tool error of a call above that limit. The three tools name each other here, so the wording is built in one place.
+type SiteTool = "get_page" | "get_page_index" | "search_pages";
+const SITE_TOOLS: readonly SiteTool[] = ["get_page", "get_page_index", "search_pages"];
+function overLimitError(tool: SiteTool) {
+  const others = SITE_TOOLS.filter((name) => name !== tool).join(" and ");
+  return pageError(`${tool} is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client, counted together with ${others}. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
 }
 
 export function pageUrlFor(path: unknown): { url: URL } | { refusal: string } {
@@ -860,16 +890,22 @@ async function discard(res: Response): Promise<void> {
 // What readSiteText hands back on success. A failure is the tool error that pageError builds, which has isError.
 type SiteText = { path: string; status: number; contentType: string; body: Uint8Array };
 
-// The one place that reads the site, for get_page and get_page_index: the guarded path, no redirect followed, the
-// body cap, the timeout, the content type check and the constant client address all live here and nowhere else.
-async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: "get_page" | "get_page_index"): Promise<SiteText | ReturnType<typeof pageError>> {
+// The guarded path of get_page and get_page_index.
+async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: SiteTool): Promise<SiteText | ReturnType<typeof pageError>> {
   const target = pageUrlFor(path);
   if ("refusal" in target) return pageError(`Refused: ${target.refusal}.`);
+  return readSiteUrl(site, target.url, tool);
+}
+
+// The one place that reads the site, for get_page, get_page_index and search_pages: no redirect followed, the
+// body cap, the timeout, the content type check and the constant client address all live here and nowhere else. The
+// address comes from pageUrlFor or, for search_pages, from searchUrlFor. A message names its path and never its query string.
+async function readSiteUrl(site: SiteBinding | undefined, url: URL, tool: SiteTool): Promise<SiteText | ReturnType<typeof pageError>> {
   if (site === undefined) return pageError(`${tool} is not available on this deployment: the site binding is missing.`);
   let res: Response;
   const signal = AbortSignal.timeout(PAGE_TIMEOUT_MS);
   try {
-    res = await site.fetch(new Request(target.url.href, {
+    res = await site.fetch(new Request(url.href, {
       method: "GET",
       headers: { Accept: "text/markdown", "CF-Connecting-IP": SITE_CLIENT_ADDRESS },
       redirect: "manual",
@@ -880,10 +916,10 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
     // message, and the thrown error's text is never passed on.
     const timedOut = signal.aborted || (error instanceof Error && error.name === "TimeoutError");
     return pageError(timedOut
-      ? `The site did not answer ${target.url.pathname} within ${PAGE_TIMEOUT_MS / 1000} seconds.`
-      : `The site could not be reached for ${target.url.pathname}: the request failed before any answer arrived.`);
+      ? `The site did not answer ${url.pathname} within ${PAGE_TIMEOUT_MS / 1000} seconds.`
+      : `The site could not be reached for ${url.pathname}: the request failed before any answer arrived.`);
   }
-  const shownPath = target.url.pathname;
+  const shownPath = url.pathname;
   if (res.status >= 300 && res.status < 400) {
     const location = res.headers.get("Location");
     await discard(res);
@@ -905,12 +941,18 @@ async function readSiteText(site: SiteBinding | undefined, path: unknown, tool: 
     const hint = tool !== "get_page" ? ""
       : moved === movedPath ? " Call get_page again with that path."
       : ` Call get_page again with the path ${movedPath}.`;
-    return pageError(moved === undefined
+    // The target of a redirected search would carry the query string, and search_pages takes no path to call again with.
+    return pageError(moved === undefined || tool === "search_pages"
       ? `The site answered ${res.status} for ${shownPath} with a redirect that this tool does not follow.`
       : `The site answered ${res.status} for ${shownPath}: the page is at ${moved}.${hint}`);
   }
   if (res.status < 200 || res.status > 299) {
     await discard(res);
+    // The site answers 400 to a query it cannot search with. The length is checked before the call, so what is left is
+    // a query without a word.
+    if (tool === "search_pages" && res.status === 400) {
+      return pageError("The site search refused the query: it holds no word of at least two characters that starts and ends with a letter or a digit.");
+    }
     return pageError(`The site answered ${res.status} for ${shownPath}.`);
   }
   const contentType = res.headers.get("Content-Type") ?? "";
@@ -1078,6 +1120,63 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
   return dataResult(index);
 }
 
+// search_pages (Tek-1083): the site search is asked over the same service binding, so the choice between AI Search and
+// the keyword match, the cap on billed queries and the page titles all stay in the site Worker.
+const SEARCH_PATH = "/.well-known/search";
+function searchUrlFor(query: string): URL {
+  const url = new URL(SEARCH_PATH, SITE_ORIGIN);
+  url.searchParams.set("q", query);
+  return url;
+}
+
+// Parses the site's answer: a heading, a line that counts the results and names the search that answered, and per page a
+// level 2 heading that links the page, a Markdown line with the address of its twin, a Score line and the description.
+// The score is left out, because the two searches count it on different scales and the order already says it. Undefined
+// means that the text is not such an answer, that a page in it could not be read or that it lists another number of pages
+// than its count line says, so a change of the site's format becomes a tool error and not a list with pages missing. The
+// page lines are read with index scans, and the one pattern, for the count line, has bounded runs.
+export function parseSearchAnswer(text: string) {
+  const lines = text.split(/\r?\n/);
+  if (!lines[0]!.startsWith("# Search results for: ")) return undefined;
+  const summary = lines.slice(1).find((line) => line !== "") ?? "";
+  const answeredBy = summary.endsWith("by Cloudflare AI Search.") || summary.includes(" by Cloudflare AI Search. ") ? "ai_search" as const
+    : summary.includes(" Keyword search over ") ? "keyword" as const
+    : undefined;
+  // "3 results. ..." or "95 results, showing the first 10. ...": the number of pages the answer has to list.
+  const counted = /^(\d{1,6}) results?(?:, showing the first (\d{1,6}))?\. /.exec(summary);
+  if (answeredBy === undefined || counted === null) return undefined;
+  const results: { path: string; title: string; description: string }[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const heading = lines[i]!;
+    if (!heading.startsWith("## ")) continue;
+    const titleEnd = heading.lastIndexOf("](");
+    if (!heading.startsWith("## [") || titleEnd < 0) return undefined;
+    let path: string | undefined;
+    let description = "";
+    for (i += 1; i < lines.length && !lines[i]!.startsWith("## "); i += 1) {
+      const line = lines[i]!;
+      if (line === "" || line.startsWith("Score: ")) continue;
+      if (path === undefined && line.startsWith("Markdown: ")) path = pageIndexPath(line.slice("Markdown: ".length));
+      else if (description === "") description = line;
+    }
+    i -= 1;
+    if (path === undefined) return undefined;
+    results.push({ path, title: heading.slice("## [".length, titleEnd), description });
+  }
+  const total = Number(counted[1]);
+  if (results.length !== Number(counted[2] ?? total) || (total > 0 && results.length === 0)) return undefined;
+  return { answered_by: answeredBy, count: results.length, results };
+}
+
+export async function searchSitePages(site: SiteBinding | undefined, query: string) {
+  if (query.length > SEARCH_QUERY_MAX_LENGTH) return pageError(`Refused: query must be at most ${SEARCH_QUERY_MAX_LENGTH} UTF-16 code units. A character outside the Basic Multilingual Plane, such as an emoji, counts as two.`);
+  const read = await readSiteUrl(site, searchUrlFor(query), "search_pages");
+  if ("isError" in read) return read;
+  const answer = parseSearchAnswer(new TextDecoder().decode(read.body));
+  if (answer === undefined) return pageError(`The site answered ${read.status} for ${SEARCH_PATH}, but the answer is not a list of search results this tool can read.`);
+  return dataResult({ query, ...answer });
+}
+
 // A fresh server per request. The 2026-07-28 revision is stateless, and stateless here
 // means that nothing survives the request, not that the endpoint refuses to shake hands.
 // Measured live against https://mcp.turva.dev/mcp on 2026-09-02: an initialize call is
@@ -1105,8 +1204,8 @@ export async function readSitePageIndex(site: SiteBinding | undefined) {
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.15.53",
-  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
+  version: "1.16.0",
+  description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
     { src: "https://turva.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
@@ -1117,14 +1216,14 @@ const SERVER_INFO = {
 // Each tool description repeats the routing to its neighbours, and this says it once for a
 // client that reads server/discover, or initialize on the 2025-era lane, before it lists the
 // tools.
-const INSTRUCTIONS = "Seven read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To read one of them, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path. Within the limit below, get_page_index sends one request to turva.dev per call. get_page does the same for an accepted path and sends none for a refused path. Neither reaches any other host. The two share a limit of about 25 calls per 60 seconds per client, and a call above it returns a tool error without a request to turva.dev. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
+const INSTRUCTIONS = "Eight read-only tools answer questions about turva.dev itself. get_services answers for the services, their prices, the access an engagement needs, the full contract terms and the outline of the published sample report. A general question about what turva.dev does starts there too. For the standing principles and the reason for each, call get_principles. Call get_contact for who runs turva.dev, its business details, how to reach it and how it handles personal data, quoted from every privacy section of the legal page with links reduced to their text. get_agent_readiness returns turva.dev's own agent-readiness score from the independent scanner isitagentready.com. get_security_evidence returns its own web and email security scan results, which are a separate measurement. For evidence in general, call both. To find out which other pages turva.dev has, such as its guides and blog posts, call get_page_index: it lists them by section, each with its title and a path. To find the pages about a topic, call search_pages with your own words: it asks the site's own search and lists at most ten pages, best match first, each with a path. To read a listed page, or any other page of turva.dev, call get_page with its path: it reads that page's markdown from the site when you call it. The five tools that return compiled data take no arguments, and their data is compiled into the server, carries a date where it is a measurement, and changes only on deploy. get_page_index takes no arguments either and reads the site's /llms.txt when you call it. get_page takes one path and search_pages one query. A call of get_page_index, get_page or search_pages sends at most one request to turva.dev. This server reaches no other host. The site passes the text of a search on to Cloudflare AI Search, up to a query limit. The three tools share a limit of about 25 calls per 60 seconds per client, and a call above it returns a tool error without a request to turva.dev. This server does not scan or audit any site: for a fresh reading of a domain, turva.dev included, run the check on isitagentready.com, Internet.nl or Hardenize itself.";
 
 function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean>): McpServer {
   const server = new McpServer(
     SERVER_INFO,
     {
       // listChanged is false because this server never sends notifications/tools/list_changed:
-      // the seven tools are declared in the code and change only on deploy, and no request outlives its
+      // the eight tools are declared in the code and change only on deploy, and no request outlives its
       // response. @modelcontextprotocol/server set the flag to true at the first
       // registerTool unless the code that creates the server passes a value (measured on
       // 2.0.0 on 2026-09-23; protocol.test.ts P1 and P6 hold the outcome on the pinned
@@ -1137,8 +1236,8 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
       // tool declarations compiled into the Worker, so the answer is byte-identical for
       // every caller and changes only on deploy: public is a true statement about this
       // server, not an optimization, and one hour is well inside how often it is
-      // redeployed. A tools/call answer is not covered by these hints, so get_page and get_page_index, which
-      // read the site when they are called, are not cached by them.
+      // redeployed. A tools/call answer is not covered by these hints, so get_page, get_page_index and search_pages,
+      // which read the site when they are called, are not cached by them.
       cacheHints: {
         "tools/list": { ttlMs: 3_600_000, cacheScope: "public" },
         "server/discover": { ttlMs: 3_600_000, cacheScope: "public" },
@@ -1210,16 +1309,29 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "get_page_index",
     {
       title: "Index of the pages of turva.dev",
-      description: "Lists the pages of turva.dev, read from the site's /llms.txt when you call it: the main pages, the sample report, the guides and the blog posts, grouped under the index's sections, each with a title and a path that get_page accepts as it stands. Use this when you do not know which pages exist or which path a page has, then call get_page with the path. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. It lists only turva.dev's own pages, each once, and it does not follow a redirect. A tool error comes back when the index lists no pages or when the site answers with a status other than 2xx, with a content type other than text/markdown or text/plain or with more than 262144 bytes. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page, and a call above it returns a tool error without a request to turva.dev.",
+      description: "Lists the pages of turva.dev, read from the site's /llms.txt when you call it: the main pages, the sample report, the guides and the blog posts, grouped under the index's sections, each with a title and a path that get_page accepts as it stands. Use this when you want the whole list of pages or the path of a page you know by name, then call get_page with the path. To find the pages about a topic use search_pages. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. It lists only turva.dev's own pages, each once, and it does not follow a redirect. A tool error comes back when the index lists no pages or when the site answers with a status other than 2xx, with a content type other than text/markdown or text/plain or with more than 262144 bytes. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and search_pages, and a call above it returns a tool error without a request to turva.dev.",
       annotations: READ_ONLY,
       inputSchema: noArguments,
       outputSchema: pageIndexOutput,
     },
     async () => {
-      if (getPageAllowed && !(await getPageAllowed())) {
-        return pageError(`get_page_index is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client, counted together with get_page. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
-      }
+      if (getPageAllowed && !(await getPageAllowed())) return overLimitError("get_page_index");
       return readSitePageIndex(site);
+    },
+  );
+
+  server.registerTool(
+    "search_pages",
+    {
+      title: "Search the pages of turva.dev",
+      description: "Searches the pages of turva.dev by your own words and returns at most ten of them, best match first, each with its title, its description and a path that get_page accepts as it stands. Use this when a user asks about a topic and you do not know which guide, blog post or page covers it, then call get_page with a path to read the page. For the whole list of pages use get_page_index. For the services and prices use get_services, and for who runs turva.dev use get_contact. It searches turva.dev's own pages and not the web. A call sends at most one GET request to turva.dev, through a service binding that reaches no other host, and from your request it forwards only the text of the query. The site passes that text on to Cloudflare AI Search, up to a query limit, and answered_by says whether AI Search or the site's own keyword match answered. The result is a list of pages and not an answer to the question. A tool error comes back when the query holds no word of at least two characters, or when the site answers with a status other than 2xx or in a form this tool cannot read. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and get_page_index, and a call above it returns a tool error without a request to turva.dev.",
+      annotations: READ_ONLY,
+      inputSchema: searchInput,
+      outputSchema: searchOutput,
+    },
+    async ({ query }) => {
+      if (getPageAllowed && !(await getPageAllowed())) return overLimitError("search_pages");
+      return searchSitePages(site, query);
     },
   );
 
@@ -1227,15 +1339,13 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "get_page",
     {
       title: "Page of turva.dev as markdown",
-      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call get_page_index first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. A refused path sends none, and neither does a call above the limit of about 25 calls per 60 seconds per client, counted together with get_page_index. It refuses a path outside turva.dev, an answer longer than 262144 bytes, a content type other than text/markdown or text/plain and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
+      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call search_pages with the topic or get_page_index for the whole list first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. A refused path sends none, and neither does a call above the limit of about 25 calls per 60 seconds per client, counted together with get_page_index and search_pages. It refuses a path outside turva.dev, an answer longer than 262144 bytes, a content type other than text/markdown or text/plain and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
       annotations: READ_ONLY,
       inputSchema: pageInput,
       outputSchema: pageOutput,
     },
     async ({ path }) => {
-      if (getPageAllowed && !(await getPageAllowed())) {
-        return pageError(`get_page is limited to about ${GET_PAGE_LIMIT.requests} calls per ${GET_PAGE_LIMIT.windowSeconds} seconds per client, counted together with get_page_index. Try again after ${GET_PAGE_LIMIT.windowSeconds} seconds.`);
-      }
+      if (getPageAllowed && !(await getPageAllowed())) return overLimitError("get_page");
       return readSitePage(site, path);
     },
   );
@@ -1624,10 +1734,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 // The six names server.registerTool gives to the tools with noArguments as their
-// inputSchema, and the seven names of every tool. protocol.test.ts asserts that the second
+// inputSchema, and the eight names of every tool. protocol.test.ts asserts that the second
 // list matches tools/list's own names, so the two cannot drift apart silently.
 export const NO_ARGUMENT_TOOL_NAMES = ["get_services", "get_agent_readiness", "get_security_evidence", "get_principles", "get_contact", "get_page_index"] as const;
-export const TOOL_NAMES = [...NO_ARGUMENT_TOOL_NAMES, "get_page"] as const;
+export const TOOL_NAMES = [...NO_ARGUMENT_TOOL_NAMES, "search_pages", "get_page"] as const;
 const KNOWN_TOOLS = new Set<string>(TOOL_NAMES);
 
 // T-01 (Astra audit 2026-09-26): the SDK's
@@ -1723,7 +1833,7 @@ function argumentKeysExceedEchoLimits(keys: string[]): boolean {
 }
 
 // T-04 (Astra audit 2026-09-26): five tools took noArguments, z.strictObject({}), get_page_index (Tek-915) joined them, and get_page takes one
-// path (Tek-908), but a JSON body whose arguments object has "__proto__" as its only key got past that check,
+// path (Tek-908) and search_pages one query (Tek-1083), but a JSON body whose arguments object has "__proto__" as its only key got past that check,
 // although README and every other extra key promise a tool error. Test P13 still fails without
 // this branch (measured 2026-11-04). The SDK's spread of the raw params, "{ ...request.params }",
 // is not the mechanism: an object spread copies "__proto__" as an ordinary own property, and only
@@ -1742,8 +1852,10 @@ function argumentKeysExceedEchoLimits(keys: string[]): boolean {
 // io.modelcontextprotocol/serverInfo in every result's _meta, and the SDK's own tool errors on
 // the 2026-07-28 lane carry it, so this result carries the same SERVER_INFO there too.
 function toolArgumentError(id: string | number, toolName: string, keys: string[], modern: boolean): Response {
-  // K22 (outside read 2026-12-01): get_page permits "path", so the message lists only the keys it does not permit.
-  const refused = toolName === "get_page" ? keys.filter((k) => k !== "path") : keys;
+  // K22 (outside read 2026-12-01): get_page permits "path" and search_pages "query", so the message lists only the keys a tool does
+  // not permit.
+  const permitted = toolName === "get_page" ? "path" : toolName === "search_pages" ? "query" : undefined;
+  const refused = keys.filter((k) => k !== permitted);
   const listed = refused.slice(0, MAX_ECHOED_ARGUMENT_KEYS).map((k) => `'${k.slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH)}'`).join(", ");
   const more = refused.length > MAX_ECHOED_ARGUMENT_KEYS ? ` and ${refused.length - MAX_ECHOED_ARGUMENT_KEYS} more` : "";
   return withMcpCorsHeaders(Response.json({
@@ -1757,7 +1869,7 @@ function toolArgumentError(id: string | number, toolName: string, keys: string[]
   }, { status: 200 }));
 }
 
-// P19 (Astra audit 2026-09-26, 32/T2-03): pre-checks a tools/call name against the seven
+// P19 (Astra audit 2026-09-26, 32/T2-03): pre-checks a tools/call name against the eight
 // tools this server registers (TOOL_NAMES above), before the SDK reaches it
 // and echoes an unrecognised name verbatim into "Tool <name> not found". The caller's
 // name is capped at MAX_ECHOED_TOOL_NAME_LENGTH and carried in its own data field, never
@@ -2143,7 +2255,7 @@ interface RateLimiterBinding {
 
 interface Env {
   RATE_LIMITER?: RateLimiterBinding;
-  // Per-caller quota for get_page and get_page_index together, in its own namespace (see wrangler.jsonc). Optional and fail open like RATE_LIMITER.
+  // Per-caller quota for get_page, get_page_index and search_pages together, in its own namespace (see wrangler.jsonc). Optional and fail open like RATE_LIMITER.
   GET_PAGE_LIMITER?: RateLimiterBinding;
   // The turva-worker Worker, bound in wrangler.jsonc. Optional in the type because a test or a local run
   // may not have it, and get_page then answers with a tool error instead of failing.

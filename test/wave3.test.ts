@@ -67,6 +67,7 @@ test("K27: the package description names the page tools", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(pkg.description, /get_page_index/);
   assert.match(pkg.description, /get_page\b/);
+  assert.match(pkg.description, /search_pages/);
 });
 
 test("K29: bytes counts the UTF-8 of the returned markdown, also for a BOM and for invalid bytes", async () => {

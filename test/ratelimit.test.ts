@@ -131,7 +131,7 @@ test("R7: get_page is limited per caller with a tool error, the site is not call
   assert.equal(state.calls, 2);
   const limited = (await (await getPageCall("198.51.100.1", env)).json()) as { result: { isError?: boolean; content: { text: string }[] } };
   assert.equal(limited.result.isError, true);
-  assert.match(limited.result.content[0]!.text, /get_page is limited to about 25 calls per 60 seconds per client/);
+  assert.match(limited.result.content[0]!.text, /get_page is limited to about 25 calls per 60 seconds per client, counted together with get_page_index and search_pages\./);
   assert.doesNotMatch(limited.result.content[0]!.text, /198\.51\.100\.1|GET_PAGE_LIMITER|namespace/);
   assert.equal(state.calls, 2, "a limited call never reaches the site");
   const other = (await (await getPageCall("198.51.100.2", env)).json()) as { result: { isError?: boolean } };
@@ -160,7 +160,7 @@ test("R10: get_page_index draws on the per-caller budget of get_page, a limited 
   assert.equal(state.calls, 2, "one index call and one page call within the shared quota");
   const limited = (await (await pageIndexCall("198.51.100.3", env)).json()) as { result: { isError?: boolean; content: { text: string }[] } };
   assert.equal(limited.result.isError, true);
-  assert.match(limited.result.content[0]!.text, /get_page_index is limited to about 25 calls per 60 seconds per client, counted together with get_page/);
+  assert.match(limited.result.content[0]!.text, /get_page_index is limited to about 25 calls per 60 seconds per client, counted together with get_page and search_pages\./);
   assert.doesNotMatch(limited.result.content[0]!.text, /198\.51\.100\.3|GET_PAGE_LIMITER|namespace/);
   assert.equal(state.calls, 2, "a limited index call never reaches the site");
   const page = (await (await getPageCall("198.51.100.3", env)).json()) as { result: { isError?: boolean } };

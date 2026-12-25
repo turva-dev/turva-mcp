@@ -50,9 +50,9 @@ const TOOLS = {
   get_contact: CONTACT,
 };
 // The five tools above return compiled-in data and take no arguments. get_page_index (Tek-915) takes no arguments
-// either and get_page (Tek-908) takes a path, and both read the site, so they are listed beside them and tested on
-// their own below.
-const ALL_TOOLS = [...Object.keys(TOOLS), "get_page_index", "get_page"];
+// either, get_page (Tek-908) takes a path and search_pages (Tek-1083) a query. These three read the site, so they are
+// listed beside them and tested on their own below and in tek1083-search-pages.test.ts.
+const ALL_TOOLS = [...Object.keys(TOOLS), "get_page_index", "search_pages", "get_page"];
 const plain = (data: unknown) => JSON.parse(JSON.stringify(data));
 // The 2026-07-28 lane is exactly this version header. Any other request is the legacy lane.
 const MODERN_LIST_HEADERS = { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/list" };
@@ -133,7 +133,7 @@ test("P2: subscriptions/listen acknowledges no tools filter, because none can fi
   assert.deepEqual(ack.params.notifications, {});
 });
 
-test("P3: tools/list declares seven read-only tools, six that take no arguments and get_page that takes a path, and describes their output", async () => {
+test("P3: tools/list declares eight read-only tools, six that take no arguments, get_page that takes a path and search_pages that takes a query, and describes their output", async () => {
   const { tools } = await call("tools/list") as { tools: Tool[] };
   assert.deepEqual(tools.map((t) => t.name), ALL_TOOLS);
   const page = tools.find((t) => t.name === "get_page")! as Tool & { description: string; inputSchema: { required?: string[]; properties: Record<string, { type?: string; maxLength?: number }> } };
@@ -151,7 +151,7 @@ test("P3: tools/list declares seven read-only tools, six that take no arguments 
   for (const t of tools) {
     assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, t.name);
     assert.equal(t.inputSchema.type, "object", t.name);
-    if (t.name === "get_page") continue;
+    if (t.name === "get_page" || t.name === "search_pages") continue;
     assert.deepEqual(t.inputSchema.properties, {}, t.name + " takes no arguments");
     assert.equal(t.inputSchema.additionalProperties, false, t.name + " says it takes no arguments");
     assert.equal(t.outputSchema?.type, "object", t.name + " describes its output");
@@ -176,6 +176,22 @@ test("P3: tools/list declares seven read-only tools, six that take no arguments 
   assert.match(index.description, /get_page\b/, "the description hands a page read over to get_page");
   assert.match(index.description, /get_services/, "the description hands the services over to get_services");
   assert.match(index.description, /does not follow a redirect/);
+  // Tek-1083: search_pages takes one query, names every field it returns, describes each one and says where the text goes.
+  const search = tools.find((t) => t.name === "search_pages")! as Tool & { description: string; inputSchema: { required?: string[]; properties: Record<string, { type?: string; minLength?: number; maxLength?: number }> } };
+  assert.deepEqual(Object.keys(search.inputSchema.properties), ["query"]);
+  assert.equal(search.inputSchema.properties.query!.type, "string");
+  assert.equal(search.inputSchema.properties.query!.minLength, 1);
+  assert.equal(search.inputSchema.properties.query!.maxLength, 200);
+  assert.deepEqual(search.inputSchema.required, ["query"]);
+  assert.equal(search.inputSchema.additionalProperties, false, "search_pages names its one argument and refuses others");
+  assert.deepEqual(Object.keys(search.outputSchema!.properties), ["query", "answered_by", "count", "results"]);
+  assert.equal(search.outputSchema!.additionalProperties, false);
+  assert.deepEqual(undescribed(search.outputSchema, ""), [], "every output field of search_pages carries a description");
+  assert.match(search.description, /get_page\b/);
+  assert.match(search.description, /get_page_index/);
+  assert.match(search.description, /Cloudflare AI Search/);
+  assert.match(search.description, /from your request it forwards only the text of the query/);
+  assert.match(page.description, /search_pages/, "get_page points to search_pages to find a page by topic");
   assert.match(page.description, /get_page_index/, "get_page points to get_page_index to find the paths");
   assert.doesNotMatch(page.description + " " + (page.inputSchema.properties.path as { description?: string }).description, /Call get_page with \/llms\.txt to list/, "the old way of finding paths is not the advice");
   // 1.15.2: the empty input schema already says a zero-argument tool takes no arguments, so no description repeats it, and the three

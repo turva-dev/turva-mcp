@@ -84,8 +84,8 @@ test("K1: SECURITY.md states one real audit date, and it matches facts.json wher
 // ---- README: the tool table ----------------------------------------------------------------
 
 const toolRows = (text: string) =>
-  text.split(/\r?\n/).map((l) => l.match(/^\| `(get_[a-z_]+)` \|/)?.[1]).filter((n): n is string => n !== undefined);
-const toolWords: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven" };
+  text.split(/\r?\n/).map((l) => l.match(/^\| `((?:get|search)_[a-z_]+)` \|/)?.[1]).filter((n): n is string => n !== undefined);
+const toolWords: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
 function toolTableProblem(text: string, registered: string[]): string | null {
   const rows = toolRows(text);
   if (rows.join(",") !== registered.join(",")) return `README table lists ${rows.join(",")}, the server registers ${registered.join(",")}`;
@@ -98,12 +98,12 @@ test("K2: the README tool table lists exactly the registered tools, in order, wi
   const text = await r.text();
   const data = text.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
   const registered = (JSON.parse(data.at(-1) ?? text).result.tools as { name: string }[]).map((t) => t.name);
-  assert.equal(registered.length, 7);
+  assert.equal(registered.length, 8);
   assert.equal(toolTableProblem(README, registered), null);
-  const rows = README.split(/\r?\n/).filter((l) => /^\| `get_[a-z_]+` \|/.test(l));
+  const rows = README.split(/\r?\n/).filter((l) => /^\| `(?:get|search)_[a-z_]+` \|/.test(l));
   assert.notEqual(toolTableProblem(README.replace(rows[0], ""), registered), null, "a dropped row fails");
   assert.notEqual(toolTableProblem(README.replace("`get_principles`", "`get_principle`"), registered), null, "a renamed tool fails");
-  assert.notEqual(toolTableProblem(README.replace("Seven read-only tools", "Six read-only tools"), registered), null, "a wrong count fails");
+  assert.notEqual(toolTableProblem(README.replace("Eight read-only tools", "Seven read-only tools"), registered), null, "a wrong count fails");
 });
 
 // ---- README: header rules, Accept rules, notifications -----------------------------------
@@ -273,7 +273,7 @@ test("K9: no data or description of a tool and no instruction of the server goes
   const strings = (v: unknown): string[] => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
   const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claims.test", version: "0" } } }, BOTH_ACCEPT);
   const greeting = await init.text();
-  assert.ok(greeting.includes("Seven read-only tools"), "the instructions were read");
+  assert.ok(greeting.includes("Eight read-only tools"), "the instructions were read");
   const texts = [...strings([SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT]), await listed.text(), greeting];
   assert.ok(texts.length > 60, `${texts.length} texts`);
   assert.deepEqual(texts.map(joined).filter(Boolean), []);

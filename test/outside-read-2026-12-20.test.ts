@@ -72,7 +72,7 @@ test("MCP-5: every compiled-data tool says it makes no network request, and the 
   }
   const d = await rpc("server/discover");
   const info = d._meta["io.modelcontextprotocol/serverInfo"];
-  assert.match(info.description, /the page index and the markdown of pages on turva\.dev\./);
+  assert.match(info.description, /the page index, the site search and the markdown of pages on turva\.dev\./);
 });
 
 test("MCP-6: the contact data carries the weekend term, the report language and the no-subcontractor sentence", () => {
