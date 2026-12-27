@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import worker, { SERVICES, PRINCIPLES, AGENT_READINESS, SECURITY_EVIDENCE, CONTACT } from "../src/index.ts";
+import * as mainModule from "../src/index.ts";
+import worker, { SERVICES, PRINCIPLES, AGENT_READINESS, SECURITY_EVIDENCE, CONTACT, SERVER_CARD } from "../src/index.ts";
 import { ctx } from "../test-support/context.ts";
 
 // turva-mcp had no test suite until 2026-09-10 (Tek-384). typecheck alone says nothing
@@ -337,4 +338,98 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-27 (Tek-1095): the AI tools section says that Claude fills in the report of an MCP server security test by default.
     assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-27/);
   }
+});
+
+// Audit round 38, P3 (2026-12-27, Tek-1095): the server card at the address the accepted proposal reserves, the endpoint URL plus /server-card.
+// Its specification (ext-server-card, docs/discovery.md, read 2026-12-27) requires the four CORS headers and asks for the media type, the
+// hour in Cache-Control, an ETag, a 304 and a rate limit. The workspace check compares the bytes with the copy turva.dev signs.
+const CARD_PATH = "/mcp/server-card";
+const cardCors = (h: Headers) => ["origin", "methods", "headers"].map((k) => h.get("access-control-allow-" + k)).concat(h.get("access-control-expose-headers"));
+const CARD_CORS = ["*", "GET", "Content-Type, If-None-Match", "ETag"];
+const CARD_TEXT = JSON.stringify(SERVER_CARD, null, 2);
+
+test("M14: the server card is served beside the endpoint under its own media type, and a client may keep it for an hour", async () => {
+  const r = await call(CARD_PATH, { headers: { Accept: "application/mcp-server-card+json" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-type"), "application/mcp-server-card+json");
+  assert.equal(r.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(cardCors(r.headers), CARD_CORS);
+  assert.equal(await r.text(), CARD_TEXT);
+  const head = await call(CARD_PATH, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("etag"), r.headers.get("etag"));
+  assert.equal((await head.arrayBuffer()).byteLength, 0);
+  // The other discovery documents keep the policy they have always had.
+  assert.deepEqual(cardCors((await call("/")).headers), ["*", "GET, OPTIONS", "Content-Type", null]);
+});
+
+test("M15: the card describes the server that answers and leaves tools, resources and prompts to it", async () => {
+  const card = JSON.parse(CARD_TEXT);
+  for (const key of ["tools", "resources", "prompts"]) assert.equal(key in card, false, key);
+  assert.match(card.name, /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/, "reverse DNS with one slash");
+  assert.ok(card.description.length >= 1 && card.description.length <= 100, `${card.description.length} characters`);
+  assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://mcp.turva.dev/mcp" }]);
+  const META = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+  const answer = await worker.fetch(new Request(card.remotes[0].url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "server/discover" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: META } }),
+  }), noLimiter, ctx);
+  const text = await answer.text();
+  const { result } = JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
+  const live = result._meta["io.modelcontextprotocol/serverInfo"];
+  assert.deepEqual(card.serverInfo, { name: live.name, title: live.title, version: live.version, description: live.description });
+  assert.deepEqual([card.title, card.version, card.websiteUrl], [live.title, live.version, live.websiteUrl]);
+  assert.deepEqual(card.capabilities, result.capabilities);
+});
+
+test("M16: a client that holds the card gets a 304 without a body, and any other tag gets the card", async () => {
+  const tag = (await call(CARD_PATH)).headers.get("etag")!;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(CARD_TEXT)));
+  assert.equal(tag, `W/"${Buffer.from(digest.subarray(0, 16)).toString("hex")}"`, "the tag turva.dev gives the same bytes");
+  for (const held of [tag, tag.slice(2), `"other", ${tag}`, "*"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const r = await call(CARD_PATH, { method, headers: { "If-None-Match": held } });
+      assert.equal(r.status, 304, `${method} ${held}`);
+      assert.equal((await r.arrayBuffer()).byteLength, 0, held);
+      assert.equal(r.headers.get("etag"), tag);
+      assert.equal(r.headers.get("cache-control"), "public, max-age=3600");
+      assert.deepEqual(cardCors(r.headers), CARD_CORS);
+    }
+  }
+  for (const held of ['"other"', "W/", tag.slice(3, -1)]) {
+    const r = await call(CARD_PATH, { headers: { "If-None-Match": held } });
+    assert.equal(r.status, 200, held);
+    assert.equal(await r.text(), CARD_TEXT, held);
+  }
+});
+
+test("M17: the card answers a preflight and refuses the other methods under its own CORS policy, and so does the rate limit", async () => {
+  const pre = await call(CARD_PATH, { method: "OPTIONS", headers: { Origin: "https://example.com", "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "if-none-match" } });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get("allow"), "GET, HEAD, OPTIONS");
+  assert.equal(pre.headers.get("access-control-max-age"), "86400");
+  assert.deepEqual(cardCors(pre.headers), CARD_CORS);
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+    const r = await call(CARD_PATH, { method });
+    assert.equal(r.status, 405, method);
+    assert.equal(r.headers.get("allow"), "GET, HEAD, OPTIONS", method);
+    assert.equal(r.headers.get("cache-control"), "no-store", method);
+    assert.deepEqual(cardCors(r.headers), CARD_CORS, method);
+  }
+  const limited = await call(CARD_PATH, { env: limiter(false) });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("cache-control"), "no-store");
+  assert.deepEqual(cardCors(limited.headers), CARD_CORS);
+  assert.equal((await call(CARD_PATH, { env: limiter(true) })).status, 200);
+  assert.equal((await call(CARD_PATH + "/")).status, 404, "one address, no second spelling");
+});
+
+// A first version of the card exported its text. Node ran every test on it, and workerd refused the module: "Incorrect type for map
+// entry 'SERVER_CARD': the provided value is not of type 'function or ExportedHandler'". A deploy would have failed the same way.
+test("M18: the main module exports only objects and functions, because workerd loads no other", () => {
+  const wrong = Object.entries(mainModule).filter(([, value]) => typeof value !== "function" && (typeof value !== "object" || value === null));
+  assert.deepEqual(wrong.map(([name]) => name), []);
+  assert.ok(Object.keys(mainModule).length > 10, "the exports were read");
 });

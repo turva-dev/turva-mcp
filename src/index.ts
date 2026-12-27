@@ -1200,13 +1200,14 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 // server/discover is installed by the SDK itself and is deliberately not implemented by hand.
 // What it returns is set here: the identity, the capabilities and the instructions.
 //
-// The identity carries the title and description of the serverInfo in the signed server
-// card on turva.dev, and the card's websiteUrl, so a client that reads only the protocol
-// sees what a reader of the card sees. Its version moves with package.json and the card.
+// The identity carries the title and description of the serverInfo in the server card, and
+// the card's websiteUrl, so a client that reads only the protocol sees what a reader of the
+// card sees. SERVER_CARD below takes them from here. The version moves with package.json and
+// with the signed card on turva.dev.
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.16.1",
+  version: "1.17.0",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1214,6 +1215,67 @@ const SERVER_INFO = {
     { src: "https://turva.dev/logo.png", mimeType: "image/png", sizes: ["512x512"] },
   ],
 };
+
+// The MCP server card, served at the endpoint URL plus /server-card since 1.17.0. The accepted
+// proposal (SEP-2127) reserves that address, and the AI Catalog of turva.dev names it. These are
+// the bytes turva.dev signs and serves at /.well-known/mcp/server-card.json, so its signature
+// covers this copy only while the two are the same: a change here is made in the worker.ts of
+// turva-worker too and signed there, and the workspace check compares the two outputs. The card is
+// compiled in, because a redirect or a read of the site would add a second request that can fail.
+// It lists no tools: the proposal leaves tools, resources and prompts to the running server.
+export const SERVER_CARD = {
+  $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  name: "dev.turva/turva-mcp",
+  title: SERVER_INFO.title,
+  description: "Read-only MCP server for turva.dev with the service catalog, prices and published scan evidence.",
+  version: SERVER_INFO.version,
+  websiteUrl: SERVER_INFO.websiteUrl,
+  repository: { url: "https://github.com/turva-dev/turva-mcp", source: "github" },
+  remotes: [
+    { type: "streamable-http", url: "https://mcp.turva.dev/mcp" },
+  ],
+  serverInfo: {
+    name: SERVER_INFO.name,
+    title: SERVER_INFO.title,
+    version: SERVER_INFO.version,
+    description: SERVER_INFO.description,
+  },
+  transport: {
+    type: "streamable-http",
+    endpoint: "https://mcp.turva.dev/mcp",
+  },
+  capabilities: {
+    tools: { listChanged: false },
+  },
+  _meta: {
+    homepage: "https://turva.dev/",
+    mcpEndpoint: "https://mcp.turva.dev/mcp",
+    openapi: "https://turva.dev/openapi.json",
+    agentSkills: "https://turva.dev/.well-known/agent-skills/index.json",
+    apiCatalog: "https://turva.dev/.well-known/api-catalog",
+    llmsTxt: "https://turva.dev/llms.txt",
+    llmsFullTxt: "https://turva.dev/llms-full.txt",
+    authMd: "https://turva.dev/auth.md",
+    contact: "info@turva.dev",
+    languages: ["en", "fi"],
+    vatNote: "All prices exclude VAT. 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland.",
+    pricing: {
+      currency: "EUR",
+      vatIncluded: false,
+      audit: { price: 4300, unit: "fixed", duration: "2 weeks", durationFrom: "agreed written kickoff" },
+      advisory: { price: 3000, unit: "month", minimumCommitment: "3 months", firstMonthOptOut: "The retainer can be ended by email during the first month if the client is not satisfied with it, so that only the first month is charged." },
+      implementation: { price: 1500, unit: "day" },
+    },
+    bundledImplementation: [
+      { name: "Correction add-on", price: 499, currency: "EUR", unit: "fixed", requires: "audit", soldSeparately: false, purchaseWindow: "Bought together with the audit or its report, or after the report and before implementation starts.", access: "An edge runtime in front of your origin, deployment access and any other access the listed fixes require such as DNS, arranged in advance.", ifAccessMissing: "The add-on is not sold and the report still carries the correction instructions." },
+    ],
+    quotedAddOns: [
+      { name: "Active security testing", price: "on request", requires: "audit", soldSeparately: false, url: "https://turva.dev/services#active-security-testing", scope: "Tests the agent surfaces the audit reads, or your own AI agent or web application where the written scope says so, with DeepSeek V4.1 Flash and Burp Suite Professional for web traffic, and starts only after you sign a written authorization." },
+    ],
+  },
+};
+// The served text. It is not exported: workerd refuses to load a main module that exports a string.
+const SERVER_CARD_TEXT = JSON.stringify(SERVER_CARD, null, 2);
 
 // Each tool description repeats the routing to its neighbours, and this says it once for a
 // client that reads server/discover, or initialize on the 2025-era lane, before it lists the
@@ -1411,6 +1473,19 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Max-Age": "86400",
 };
 
+// The server card has a policy of its own: the four headers its specification requires, word for
+// word, so that a browser client can read the ETag and send it back in If-None-Match, and the same
+// max age for the preflight as above.
+const SERVER_CARD_PATH = "/mcp/server-card";
+const CARD_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET",
+  "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+  "Access-Control-Expose-Headers": "ETag",
+  "Access-Control-Max-Age": "86400",
+};
+const corsFor = (path: string): Record<string, string> => (path === SERVER_CARD_PATH ? CARD_CORS_HEADERS : CORS_HEADERS);
+
 // The rate limit, written once: RateLimit-Policy and the 429 answer below are derived from
 // it. wrangler.jsonc configures the binding with the same two numbers, and the binding
 // exposes limit() alone, so test/protocol.test.ts compares the two files.
@@ -1549,9 +1624,9 @@ function withMcpCorsHeaders(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
-function withHeaders(res: Response): Response {
+function withHeaders(res: Response, cors: Record<string, string> = CORS_HEADERS): Response {
   const headers = new Headers(res.headers);
-  for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
+  for (const [k, v] of Object.entries(cors)) headers.set(k, v);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
@@ -1567,6 +1642,25 @@ function discoveryDocument(head: boolean, doc: Record<string, unknown>): Respons
   return withHeaders(new Response(head ? null : JSON.stringify(doc), {
     headers: { "Content-Type": "application/json", "Cache-Control": DISCOVERY_CACHE_CONTROL },
   }));
+}
+
+// The card's entity tag is the one turva.dev gives the same bytes, the first 16 bytes of their
+// SHA-256 in hex, so a client that holds the card from one address can ask again at the other. It
+// is weak, because an edge that compresses the answer changes its bytes. The text changes only on
+// deploy, so each isolate computes the tag once.
+let serverCardTag: string | undefined;
+async function serverCard(request: Request): Promise<Response> {
+  if (serverCardTag === undefined) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(SERVER_CARD_TEXT)));
+    serverCardTag = `"${Array.from(digest.subarray(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("")}"`;
+  }
+  const headers: Record<string, string> = { "Cache-Control": DISCOVERY_CACHE_CONTROL, "ETag": "W/" + serverCardTag };
+  const held = (request.headers.get("If-None-Match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  if (held.includes(serverCardTag) || held.includes("*")) {
+    return withHeaders(new Response(null, { status: 304, headers }), CARD_CORS_HEADERS);
+  }
+  headers["Content-Type"] = "application/mcp-server-card+json";
+  return withHeaders(new Response(request.method === "HEAD" ? null : SERVER_CARD_TEXT, { headers }), CARD_CORS_HEADERS);
 }
 
 // Limits the SDK leaves to its host, applied to a POST on /mcp before the handler sees it.
@@ -2350,7 +2444,7 @@ export default {
           const limitedPath = new URL(request.url).pathname;
           return limitedPath === "/mcp" || limitedPath === "/mcp/"
             ? withMcpCorsHeaders(limited)
-            : withHeaders(limited);
+            : withHeaders(limited, corsFor(limitedPath));
         }
       } catch (err) {
         console.error("Rate limiter error (failing open):", err instanceof Error ? err.stack : String(err));
@@ -2414,7 +2508,7 @@ export default {
     }
     if (request.method === "OPTIONS") {
       // For a client that is not a browser: the methods the 405 below names (RFC 9110, 9.3.7; Tek-1063).
-      return withHeaders(new Response(null, { status: 204, headers: { "Allow": "GET, HEAD, OPTIONS" } }));
+      return withHeaders(new Response(null, { status: 204, headers: { "Allow": "GET, HEAD, OPTIONS" } }), corsFor(url.pathname));
     }
     // The discovery documents are read-only. CORS_HEADERS above promises GET and OPTIONS,
     // and until round 16 (C7-1, measured 2026-09-03) POST and DELETE on / answered 200 with
@@ -2422,8 +2516,9 @@ export default {
     // without the body and stays allowed.
     if (request.method !== "GET" && request.method !== "HEAD") {
       // HTTP-04 (Astra audit 2026-09-26): no-store, the same as the /mcp 405 above.
-      return withHeaders(new Response("Method not allowed", { status: 405, headers: { "Content-Type": "text/plain; charset=utf-8", "Allow": "GET, HEAD, OPTIONS", "Cache-Control": "no-store" } }));
+      return withHeaders(new Response("Method not allowed", { status: 405, headers: { "Content-Type": "text/plain; charset=utf-8", "Allow": "GET, HEAD, OPTIONS", "Cache-Control": "no-store" } }), corsFor(url.pathname));
     }
+    if (url.pathname === SERVER_CARD_PATH) return serverCard(request);
     const head = request.method === "HEAD";
     if (url.pathname === "/" || url.pathname === "/.well-known/mcp") {
       return discoveryDocument(head, { name: "turva-mcp", transport: "streamable-http", endpoint: "https://mcp.turva.dev/mcp" });

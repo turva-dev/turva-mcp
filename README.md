@@ -114,6 +114,7 @@ The bundled snapshot records 100/100, Level 5 Agent-Native on [isitagentready.co
 | `GET`, `HEAD`, `PUT`, `PATCH` or `DELETE` on `/mcp` | `405` with `Allow: POST, OPTIONS`. No GET stream or session teardown |
 | `OPTIONS /mcp` | `200` for an accepted MCP preflight, `403` when the browser `Origin` is not allowed |
 | `/mcp/` | `308` to `/mcp`, keeping the method and the query string. A preflight `OPTIONS` is answered as the one for `/mcp`, because a browser does not follow a redirect on a preflight |
+| `GET /mcp/server-card` | The MCP server card, as `application/mcp-server-card+json` with an `ETag` and the CORS headers of the card specification. A matching `If-None-Match` receives `304` |
 | `GET /` | Minimal discovery JSON with the server name, transport and endpoint |
 | `GET /.well-known/mcp` | The same discovery JSON |
 | `GET /.well-known/glama.json` | Glama domain-verification document |
@@ -121,9 +122,9 @@ The bundled snapshot records 100/100, Level 5 Agent-Native on [isitagentready.co
 | Any method other than `GET`, `HEAD` or `OPTIONS` on any path other than `/mcp` and `/mcp/` | `405` with `Allow: GET, HEAD, OPTIONS` |
 | `GET` or `HEAD` on any other path | `404` |
 
-`HEAD` on a discovery document returns its headers without a body. The discovery documents carry `Cache-Control: public, max-age=3600`, the same hour that `tools/list` and `server/discover` declare on the current lane.
+`HEAD` on a discovery document or the server card returns headers without a body. Both carry `Cache-Control: public, max-age=3600`, the same hour that `tools/list` and `server/discover` declare on the current lane.
 
-The main site serves the full signed MCP server card at [turva.dev/.well-known/mcp/server-card.json](https://turva.dev/.well-known/mcp/server-card.json).
+The server card lists no tools, because a client reads them from the running server with `tools/list`. The main site serves the same bytes at [turva.dev/.well-known/mcp/server-card.json](https://turva.dev/.well-known/mcp/server-card.json) and publishes their signature in [signatures.json](https://turva.dev/.well-known/signatures.json).
 
 ## Protocol and implementation
 
@@ -196,7 +197,7 @@ The server source and the tests are TypeScript. The dated history of the move is
 This repository is MIT licensed and can be adapted for another site. Before deploying a fork:
 
 1. Replace the five static data objects in `src/index.ts` with your own published data: `SERVICES`, `AGENT_READINESS`, `SECURITY_EVIDENCE`, `PRINCIPLES` and `CONTACT`. `CONTACT` holds the maintainer's contact details.
-2. Replace the hard-coded `turva.dev` domain, MCP endpoint, browser origin and verification links with values you control, and the maintainers in `glama.json` and in the `/.well-known/glama.json` route in `src/index.ts`.
+2. Replace the hard-coded `turva.dev` domain, MCP endpoint, browser origin and verification links with values you control. Do the same for `SERVER_CARD` and the `/.well-known/glama.json` route in `src/index.ts` and for the maintainers in `glama.json`.
 3. Point the `SITE` service binding in `wrangler.jsonc` at the Worker of your own site and change `SITE_ORIGIN` in `src/index.ts`, or remove `get_page`, `get_page_index` and `search_pages`. `search_pages` also needs a site that answers `/.well-known/search` in the form that `parseSearchAnswer` in `src/index.ts` reads.
 4. Give the Worker a unique `name` and rate-limit `namespace_id` values that no other Worker in your Cloudflare account uses.
 5. Attach your own custom domain. `workers_dev` and `preview_urls` are disabled in `wrangler.jsonc`.
