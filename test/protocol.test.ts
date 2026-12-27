@@ -2087,3 +2087,50 @@ test("Tek-1011 K9 and K9b: the README and the source comment say what the lockfi
   delete moved.packages["node_modules/agents"].peerDependenciesMeta["@modelcontextprotocol/sdk"];
   assert.notEqual(dependencyClaimProblem(readme, source, moved), null, "a lockfile where the sdk peer is required fails");
 });
+
+// An exact peer and a range need different words in the README and different holds in .github/dependabot.yml: an exact
+// peer is held whole, and a range is held only for a new major. agents 0.38.0 changed the client and the server from an
+// exact version to a range, and nothing in this repository read that from the lockfile.
+function peerHoldProblem(readme: string, dependabot: string, lock: Parameters<typeof dependencyClaimProblem>[2]): string | null {
+  const peers = Object.entries(lock.packages["node_modules/agents"]?.peerDependencies ?? {})
+    .filter(([name]) => name.startsWith("@modelcontextprotocol/")).sort(([a], [b]) => (a < b ? -1 : 1));
+  const EXACT = /^\d+\.\d+\.\d+$/, CARET = /^\^\d+\.\d+\.\d+$/;
+  const other = peers.find(([, range]) => !EXACT.test(range) && !CARET.test(range));
+  if (other) return "agents asks for " + other.join(" ") + ", and nobody has decided what hold that form needs";
+  const named = (form: RegExp) => peers.filter(([, range]) => form.test(range)).map(([name]) => "`" + name + "`").join(" and ");
+  const claim = "as peer dependencies: " + named(EXACT) + " at an exact version, and " + named(CARET) + " as version ranges.";
+  if (!readme.includes(claim)) return "the README does not say: " + claim;
+  // Only the ignore list of the npm block counts, and it is read without comment lines and blank lines, which YAML allows inside a hold.
+  const npm = dependabot.replace(/^\s*(#.*)?\n/gm, "").split(/^ {2}- package-ecosystem: /m).find((block) => block.startsWith("npm\n")) ?? "";
+  const ignore = /^ {4}ignore:\n((?: {6}.*\n)*)/m.exec(npm)?.[1] ?? "";
+  const holds = ignore.replaceAll("'", '"').split(/^ {6}- /m).slice(1).map((hold) => hold.trim().split(/\n\s*/).join(" "));
+  // A hold covers a peer when its dependency-name, up to a wildcard, begins the name of the peer.
+  const covers = (hold: string) => peers.some(([name]) => name.startsWith(/^dependency-name: "?([^"*]*)/.exec(hold)?.[1] ?? ""));
+  const found = holds.filter(covers).sort().join(", ");
+  const wanted = peers.map(([name, range]) => 'dependency-name: "' + name + '"' + (EXACT.test(range) ? "" : ' update-types: ["version-update:semver-major"]')).join(", ");
+  return found === wanted ? null : "dependabot.yml holds " + (found || "none of them") + " where the lockfile asks for " + wanted;
+}
+test("Tek-1097: the README and dependabot.yml treat each MCP peer of agents as the lockfile does", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const dependabot = readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  assert.equal(peerHoldProblem(readme, dependabot, lock), null);
+  // Negative controls. The first two put back what this repository had before this test: the README wording, and a server hold without update-types.
+  assert.notEqual(peerHoldProblem(readme.replace(/ as peer dependencies: [^.]+\./, " as peer dependencies at exact versions."), dependabot, lock), null, "a README that calls all three exact fails");
+  const holds: Record<string, string> = {
+    "a range that is held whole": dependabot.replace(/("@modelcontextprotocol\/server"\n).*semver-major.*\n/, "$1"),
+    "an exact peer without a hold": dependabot.replace(/.*"@modelcontextprotocol\/sdk"\n/, ""),
+    "an exact peer held only for a new major, below a comment": dependabot.replace('/sdk"\n', '/sdk"\n        # a comment\n        update-types: ["version-update:semver-major"]\n'),
+    "a wildcard beside the three holds": dependabot.replace("    ignore:\n", "    ignore:\n      - dependency-name: '@modelcontext*'\n"),
+    "holds that are not in the npm block": dependabot.replace("- package-ecosystem: npm\n", "- package-ecosystem: bun\n"),
+  };
+  for (const [what, text] of Object.entries(holds)) {
+    assert.notEqual(text, dependabot, what + ": the control changes the file");
+    assert.notEqual(peerHoldProblem(readme, text, lock), null, what + " fails");
+  }
+  for (const [name, range] of Object.entries({ "@modelcontextprotocol/server": "2.6.0", "@modelcontextprotocol/sdk": "^1.32.2", "@modelcontextprotocol/client": ">=2.4.0" })) {
+    const moved = JSON.parse(JSON.stringify(lock));
+    moved.packages["node_modules/agents"].peerDependencies[name] = range;
+    assert.notEqual(peerHoldProblem(readme, dependabot, moved), null, "a lockfile where agents asks for " + name + " " + range + " fails");
+  }
+});
