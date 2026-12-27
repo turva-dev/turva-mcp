@@ -97,7 +97,7 @@ Eight read-only tools, each idempotent. Each returns its data as `structuredCont
 | `get_principles` | The principles covering written work, access and verification |
 | `get_contact` | Who runs turva.dev, its business details and legal page, the contact channels, the first-reply time, the first steps to start an audit and every privacy section of the legal page |
 | `get_page_index` | The pages of turva.dev, read from the site's `/llms.txt` when the tool is called: the main pages, the sample report, the guides and the blog posts, grouped by the index's own sections, each with its title and a path that `get_page` accepts as it stands. Also the number of pages listed and of links not listed. It takes no arguments |
-| `search_pages` | At most ten pages of turva.dev that match a `query`, best match first, each with its title, its description and a path that `get_page` accepts. Also which search answered: Cloudflare AI Search or the site's own keyword match |
+| `search_pages` | At most ten pages that the site's search finds for a `query`, best match first, each with its title, its description and a path that `get_page` accepts. Also which search answered: Cloudflare AI Search or the site's own keyword match |
 | `get_page` | The markdown of one page on turva.dev, read from the site when the tool is called, by path. Find the paths with `search_pages` or `get_page_index`. A call with `/llms.txt` returns the raw index. The result holds the path, the HTTP status, the content type, the text and its size in bytes |
 
 ## Evidence
@@ -184,8 +184,8 @@ npm run typecheck
 
 - `npm run dev` starts `wrangler dev` for a local copy of the Worker.
 - `npm test` runs `node --experimental-strip-types --test`, which discovers the test files itself. Today they are `test/catalog.test.ts`, `test/claims.test.ts`, `test/docs-2026-12-12.test.ts`, `test/outside-read-2026-12-08.test.ts`, `test/outside-read-2026-12-13.test.ts`, `test/outside-read-2026-12-20.test.ts`, `test/protocol.test.ts`, `test/ratelimit.test.ts`, `test/security-audit-2026-12-10.test.ts`, `test/skipped-links-order-2026-12-13.test.ts`, `test/tek1083-search-pages.test.ts`, `test/wave3.test.ts` and `test/wave4.test.ts`.
-- `npm run typecheck` runs `tsc --noEmit` twice, once for `src` with `tsconfig.json` and once for `test` with `tsconfig.test.json`.
-- The two `overrides` in `package.json` are deliberate. One keeps `@hono/node-server` on a patched release, as [SECURITY.md](SECURITY.md) explains, and the other points every copy of the Workers types at the direct dependency. Run `npm ci` and `npm audit` again before removing any of them.
+- `npm run typecheck` runs `tsc --noEmit` twice, once for `src` with `tsconfig.json` and once for `test` and `test-support` with `tsconfig.test.json`.
+- The `overrides` entry in `package.json` is deliberate. It keeps `@hono/node-server` on a patched release and stays until the MCP SDK itself requires the 2.x adapter, as [SECURITY.md](SECURITY.md) explains.
 
 [The workflow](.github/workflows/ci.yml) runs on every push and pull request with read-only permissions, and a maintainer can also start it by hand. It has one job, `test`, on Node.js 22, 24 and 26. The job runs `npm ci --ignore-scripts`, then `npm audit --omit=dev --audit-level=moderate`, then `npm test` and `npm run typecheck`. A runtime dependency with a moderate or worse advisory fails the build at the audit step. Nothing in the workflow deploys.
 

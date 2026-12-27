@@ -33,7 +33,8 @@ export const SERVICES = {
       // 2026-12-14 (Tek-1009 P5) that holds for the audit and implementation only. Corrected
       // 2026-12-01 (K2): the fixed-price correction add-on covers the whole audit fix list.
       // 2026-12-14 (Tek-1009 P5): the scope sentence names the audit and implementation, because
-      // ongoing advisory has no monthly limit on questions or change reviews.
+      // ongoing advisory has no monthly limit on questions or change reviews. Since 2026-12-27
+      // /services and /agent-readiness-audit state the same scope term.
       "For the audit and implementation, the written scope agreed before kickoff sets how many questions or review pages the work covers, and work beyond it is quoted separately at the day rate. Ongoing advisory has no monthly limit on questions or change reviews. The fixed-price correction add-on covers the complete fix list from an audit, whatever the number of corrections.",
       // Corrected 2026-09-28 (P4, 3rd round): named how a written-scope date moves and
       // when access counts as arranged, and that a failed re-check is redone free.
@@ -42,7 +43,8 @@ export const SERVICES = {
       // Corrected 2026-09-28 (P6, 3rd round): completion is measured against the written
       // plan, not an outside scanner.
       // Corrected 2026-11-06 (agent experiment 3, V3): the payment sentence holds for every engagement
-      // and the completion sentence for MCP server design, as /legal and /services state.
+      // and the completion sentence for MCP server design, as /legal states the first and /services
+      // the second. /services lost the completion sentence in December 2026 and has it again since 2026-12-27.
       "Payment does not depend on an outside scanner's result.",
       "For MCP server design, the work is done when the checks named in the written plan pass.",
     ],
@@ -227,7 +229,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-25",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-27",
     ],
   },
   sample_report: {
@@ -460,7 +462,7 @@ export const CONTACT = {
     ],
     ai_tools: [
       "By default the AI tool used in the work is Claude. In security work DeepSeek V4.1 Flash does the testing, and Claude checks the findings and writes the report. Security work means active security testing, the MCP server security test and, in an audit, the internet.nl tests, the published security scans and the security headers of the client's domain.",
-      "Security headers are the response headers that set a browser security policy: Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy and Cross-Origin-Resource-Policy, together with the report-only forms of those that have one. In an MCP server security test, Claude fills in and checks the whole report on a fixed template from turva.dev that holds no client material. The test's scripted walkthrough uses no AI model.",
+      "Security headers are the response headers that set a browser security policy: Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy and Cross-Origin-Resource-Policy, together with the report-only forms of those that have one. In an MCP server security test, Claude by default fills in and checks the whole report on a fixed template from turva.dev that holds no client material. The test's scripted walkthrough uses no AI model.",
       "Apart from DeepSeek's testing, client material, including test records and what is read from a client's public site, is processed only under Anthropic's commercial terms, through a Claude Team plan or the Anthropic API. If the client asks, the engagement agreement can instead have DeepSeek V4.1 Flash process all client material, the checking and writing in security work included, on the terms the section AI tools in security work describes. The recorded questions of an audit are put to the assistants named in the written scope in anonymous sessions. They contain only the public product name and the question text, never client material.",
       "The commercial terms do not allow Anthropic to train models on client material. Anthropic's data processing addendum and the standard contractual clauses named under International transfers apply.",
       "Anthropic's retention article says that for the Anthropic API it deletes inputs and outputs within 30 days of receipt or generation. The exceptions it names are a service with longer retention, a different agreement, enforcement of its Usage Policy and the law.",
@@ -509,7 +511,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-25",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-27",
     ],
   },
 } as const;
@@ -1204,7 +1206,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.16.0",
+  version: "1.16.1",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

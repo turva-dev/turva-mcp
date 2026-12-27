@@ -1,27 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { parseSearchAnswer } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Tek-1083: search_pages asks the site's own search at /.well-known/search over the SITE binding and reads the Markdown
 // answer. The fixtures below are written the way serveSiteSearch in turva-worker writes that answer. The helpers are
 // small copies of the ones in protocol.test.ts, which keeps this file independent of that file's layout.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},

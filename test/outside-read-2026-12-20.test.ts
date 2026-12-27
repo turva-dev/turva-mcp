@@ -1,27 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { SERVICES, AGENT_READINESS, CONTACT, parsePageIndex, stripClosingHashes } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Outside review 2026-12-20 (Tek-1045), verified findings MCP-1, MCP-3, MCP-5, MCP-6, MCP-7 and MCP-8. The patterns name
 // each sentence in the words the site uses, so a later edit that drops or rewords one fails here before a deploy.
 // Whether the price date equals the site's PRICE_VALID_UNTIL is read by tools/verify.mjs, which sees both repos.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},

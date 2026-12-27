@@ -2,26 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { rateLimitKey, resetRateLimiterWarningForTests, resetGetPageLimiterWarningForTests, GET_PAGE_LIMIT } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // P13 (ChatGPT outside read F4): the rate limiter stays fail open when its binding is
 // missing (agent-memory do-not-fix, test M5 in catalog.test.ts), but the missing binding is
 // logged once per isolate, and an IPv6 client is counted by its /64 prefix.
 
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 
 test("R1: a missing binding still serves the request and warns once per isolate, without request data", async () => {
   resetRateLimiterWarningForTests();

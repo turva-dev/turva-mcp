@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { SERVICES, AGENT_READINESS, SECURITY_EVIDENCE, PRINCIPLES, CONTACT, NO_ARGUMENT_TOOL_NAMES, TOOL_NAMES, closeListenStreamAfterAck, isNestedBracketLinkLine, pageUrlFor, parsePageIndex } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 import { SUBSCRIPTION_ID_META_KEY } from "@modelcontextprotocol/server";
 
 // The MCP endpoint itself, called the way a client calls it. catalog.test.ts holds the
@@ -11,23 +12,6 @@ import { SUBSCRIPTION_ID_META_KEY } from "@modelcontextprotocol/server";
 // MCP request, so a regression in the tools themselves showed only after a deploy.
 
 type Env = Parameters<typeof worker.fetch>[1];
-// worker.fetch reads nothing from the context, so every member is a no-op; the span mock
-// exists only so the object satisfies ExecutionContext without a cast.
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 // Open-ended JSON-RPC payloads: the tests read many method-specific fields off them.
 type Result = Record<string, any>;
 interface RpcError { code: number; message: string; data?: { tool: { name: string; truncated: boolean } } }

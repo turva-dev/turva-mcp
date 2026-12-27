@@ -9,11 +9,9 @@ permissions:
 jobs:
   test:
     # The repo had neither a test suite nor a workflow until 2026-09-10 (Tek-384), and
-    # typecheck alone says nothing about runtime behaviour. npm ci is measured to resolve
-    # here only because of the @cloudflare/workers-types override in package.json; without
-    # it npm ci fails with ERESOLVE (measured 2026-07-26). The other override keeps
-    # @hono/node-server on a patched release for the lockfile (see SECURITY.md). Do not
-    # remove either.
+    # typecheck alone says nothing about runtime behaviour. The override in package.json
+    # keeps @hono/node-server on a patched release for the lockfile (see SECURITY.md). Do
+    # not remove it.
     runs-on: ubuntu-latest
     # A hung install or test run ends the job instead of holding a runner for the default
     # six hours.

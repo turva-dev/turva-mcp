@@ -2,26 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import worker, { SERVICES, parsePageIndex } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Wave 1 of the 2026-12-06 outside read (K2, K3, K13, K16): each case except the legacy-lane pin failed
 // against the code before its fix.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Security audit 2026-12-10 (Cloudflare security-audit skill, unit review of commit 9156d4ed): guardMcpPost bounded
 // params only for notifications and for well-formed requests, and result and error only for bodies without a string
@@ -8,21 +9,6 @@ import worker from "../src/index.ts";
 // and never a time limit, because a fixed millisecond limit passes locally and fails on a loaded CI runner.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 
 function post(body: string, headers: Record<string, string> = {}, env: Env = {}) {
   return worker.fetch(new Request("https://mcp.turva.dev/mcp", {

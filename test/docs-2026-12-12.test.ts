@@ -2,25 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { CONTACT, SERVICES, parsePageIndex } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Fix session 2026-12-12 (K22 part 1, K23, K3 mirror): documents and descriptions are held against the code they describe.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},

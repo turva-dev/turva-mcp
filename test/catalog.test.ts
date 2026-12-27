@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { SERVICES, PRINCIPLES, AGENT_READINESS, SECURITY_EVIDENCE, CONTACT } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // turva-mcp had no test suite until 2026-09-10 (Tek-384). typecheck alone says nothing
 // about runtime behaviour, and the two things this server can get wrong in production,
@@ -12,23 +13,6 @@ import worker, { SERVICES, PRINCIPLES, AGENT_READINESS, SECURITY_EVIDENCE, CONTA
 
 const noLimiter = {}; // no RATE_LIMITER binding: the documented fail-open path
 type Env = Parameters<typeof worker.fetch>[1];
-// worker.fetch reads nothing from the context, so every member is a no-op; the span mock
-// exists only so the object satisfies ExecutionContext without a cast.
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const call = (path: string, opts: { method?: string; headers?: Record<string, string>; env?: Env } = {}) =>
   worker.fetch(
     new Request("https://mcp.turva.dev" + path, { method: opts.method || "GET", headers: opts.headers || {} }),
@@ -350,6 +334,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-22 (Tek-1059): the privacy sections name the repository host, the removal of earlier versions and the Claude app, so the Privacy date moved.
     // 2026-12-23 (Tek-1066): the Team plan paragraph says that three more of Anthropic's retention rules apply to that plan, so the Privacy date moved.
     // 2026-12-25 (Tek-1081): the server-log section says that search words go to Cloudflare AI Search.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-25/);
+    // 2026-12-27 (Tek-1095): the AI tools section says that Claude fills in the report of an MCP server security test by default.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-27/);
   }
 });

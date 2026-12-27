@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import worker, { AGENT_READINESS, CONTACT, PRINCIPLES, SECURITY_EVIDENCE, SERVICES } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Published prose that no other test read until audit round 24: the SECURITY.md audit date
 // and the README claims about the tool list, the header rules, the Accept rules, the
@@ -15,21 +16,6 @@ const SECURITY = read("SECURITY.md");
 const WRANGLER = read("wrangler.jsonc");
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},

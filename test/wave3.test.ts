@@ -2,27 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { parsePageIndex, withoutExceptionText } from "../src/index.ts";
+import { ctx } from "../test-support/context.ts";
 
 // Wave 3 of the 2026-12-01 outside read (K22, K27, K29 to K32): each case here failed against the
 // code before its fix. The helpers are small copies of the ones in protocol.test.ts, which keeps
 // this file independent of that file's layout.
 
 type Env = Parameters<typeof worker.fetch>[1];
-class NoSpan {
-  get isTraced() { return false; }
-  setAttribute() {}
-  end() {}
-}
-const ctx: ExecutionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-  props: undefined,
-  tracing: {
-    enterSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    startActiveSpan: (_name, callback, ...args) => callback(new NoSpan(), ...args),
-    Span: NoSpan,
-  },
-};
 const META = {
   "io.modelcontextprotocol/protocolVersion": "2026-07-28",
   "io.modelcontextprotocol/clientCapabilities": {},
