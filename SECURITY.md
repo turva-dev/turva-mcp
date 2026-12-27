@@ -30,7 +30,7 @@ permitted by it. Within that SDK two modules import the adapter, the
 Node-side Streamable HTTP server transport and a Hono example, and this
 Worker loads neither. It runs on workerd through the Cloudflare Agents SDK:
 `agents/mcp/server` serves the endpoint with the web-standard server
-transport of `@modelcontextprotocol/server` 2.4.0, and the source map of a
+transport of `@modelcontextprotocol/server`, and the source map of a
 build of this repository contains neither `@modelcontextprotocol/sdk` nor
 the adapter. The advisory never reached production.
 

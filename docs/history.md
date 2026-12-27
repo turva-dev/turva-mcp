@@ -108,9 +108,9 @@ entries resolved every package to the same version as with them. Only the
 server moved, from 2.0.0 to 2.3.1, because `agents` pinned it.
 
 None of the three reached production. The source map of a build of this
-repository lists files from `@modelcontextprotocol/server` and its two core
+repository listed files from `@modelcontextprotocol/server` and its two core
 packages, `agents`, `zod`, `@cfworker/json-schema` and `content-type`. It
-lists none from the SDK, the client, `express`, `proxy-addr` or the Node
+listed none from the SDK, the client, `express`, `proxy-addr` or the Node
 adapter `@hono/node-server`, and the built `index.js` was byte-identical
 before and after the change. The Worker contains no MCP client, so the OAuth
 flow of the first advisory has nothing to run in.
@@ -120,8 +120,19 @@ server at exactly 2.4.0 as peer dependencies, so all three direct dependencies
 moved with it on 2026-11-02. The same release adds `@opentelemetry/api` to the
 runtime tree and takes `esbuild` out of it, which leaves `esbuild` in the
 development tree only.
-The source map of a build still lists no file from the SDK, the client or
-`@opentelemetry/api`.
+At that time the source map of a build listed no file from the SDK, the client
+or `@opentelemetry/api`.
+
+`agents` 0.38.0 accepts the client and the server in the range `^2.4.0` and
+still declares the SDK at exactly 1.32.2. On 2026-12-27 `agents` moved to
+0.38.1, and the client and the server moved to 2.6.0 in a change of their own
+after it. Since 2.5.0 both of them depend on `@opentelemetry/api` at `~1.9.0`,
+so the lockfile holds a copy of 1.9.1 for each of them beside the 1.10.0 that
+`agents` resolves to. The server's copy is in the built Worker. The two new
+versions alone took the Worker from 828,72 KiB to 931,97 KiB, and 66 KiB of the
+growth is that copy. Telemetry is off by default in the server package, and
+this repository does not turn it on. The source map of a build still lists no
+file from the SDK or the client.
 
 An earlier run on 2026-10-01 cleared moderate advisories in two packages in
 the dependency tree of the SDK. `hono` 4.13.5 had GHSA-hxh3-vqpv-xpqv, where

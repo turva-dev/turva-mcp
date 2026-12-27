@@ -1137,9 +1137,16 @@ function searchUrlFor(query: string): URL {
 // means that the text is not such an answer, that a page in it could not be read or that it lists another number of pages
 // than its count line says, so a change of the site's format becomes a tool error and not a list with pages missing. The
 // page lines are read with index scans, and the one pattern, for the count line, has bounded runs.
+// The first line has to close the code span that echoes the query, so a line break in a query fails this check unless a
+// backtick comes right before the break. For that case the parser relies on the site, which writes the query on one line
+// and turns each backtick into an apostrophe. An answer that lists more pages than the output schema promises, or more
+// than it says it found, is refused too.
+const SEARCH_HEADING = "# Search results for: `";
+const SEARCH_MAX_RESULTS = 10;
 export function parseSearchAnswer(text: string) {
   const lines = text.split(/\r?\n/);
-  if (!lines[0]!.startsWith("# Search results for: ")) return undefined;
+  const first = lines[0]!;
+  if (!first.startsWith(SEARCH_HEADING) || first.length === SEARCH_HEADING.length || !first.endsWith("`")) return undefined;
   const summary = lines.slice(1).find((line) => line !== "") ?? "";
   const answeredBy = summary.endsWith("by Cloudflare AI Search.") || summary.includes(" by Cloudflare AI Search. ") ? "ai_search" as const
     : summary.includes(" Keyword search over ") ? "keyword" as const
@@ -1166,7 +1173,8 @@ export function parseSearchAnswer(text: string) {
     results.push({ path, title: heading.slice("## [".length, titleEnd), description });
   }
   const total = Number(counted[1]);
-  if (results.length !== Number(counted[2] ?? total) || (total > 0 && results.length === 0)) return undefined;
+  const shown = Number(counted[2] ?? total);
+  if (results.length !== shown || shown > total || shown > SEARCH_MAX_RESULTS || (total > 0 && shown === 0)) return undefined;
   return { answered_by: answeredBy, count: results.length, results };
 }
 
@@ -1207,7 +1215,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.0",
+  version: "1.17.1",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1601,7 +1609,7 @@ export function closeListenStreamAfterAck(res: Response, subscriptionId: string 
     },
     // A downstream cancel used to stop at this
     // wrapper and never reach the SDK's stream, so on the relay branch above its keepalive timer
-    // and bus subscription would have outlived the caller. The pinned SDK (2.4.0) does not take
+    // and bus subscription would have outlived the caller. The SDK, read at 2.6.0, does not take
     // that branch with a stream that stays open: its first chunk is always the acknowledgement
     // and the 2025-era lane ends its own stream. This is insurance for an SDK update.
     cancel(reason) {

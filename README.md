@@ -177,12 +177,13 @@ The [validator instructions](https://github.com/turva-dev/llms-txt-validator#qui
 Development and the tests need Node.js `^22.19.0 || >=24.11.0`, the range in the `engines` field of `package.json`. The entry point is [src/index.ts](src/index.ts). There is no build step: Wrangler bundles the TypeScript when you run or deploy it, and Node runs the tests by stripping types.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run dev
 npm test
 npm run typecheck
 ```
 
+- `npm ci --ignore-scripts` installs the locked versions without running the install scripts of any dependency, as the workflow does. Bundling, the tests and the type check work without those scripts. The `allowScripts` list in `package.json` is not enough on its own, because npm 11 only warns about a script outside the list and still runs it.
 - `npm run dev` starts `wrangler dev` for a local copy of the Worker.
 - `npm test` runs `node --experimental-strip-types --test`, which discovers the test files itself. Today they are `test/catalog.test.ts`, `test/claims.test.ts`, `test/docs-2026-12-12.test.ts`, `test/outside-read-2026-12-08.test.ts`, `test/outside-read-2026-12-13.test.ts`, `test/outside-read-2026-12-20.test.ts`, `test/protocol.test.ts`, `test/ratelimit.test.ts`, `test/security-audit-2026-12-10.test.ts`, `test/skipped-links-order-2026-12-13.test.ts`, `test/tek1083-search-pages.test.ts`, `test/wave3.test.ts` and `test/wave4.test.ts`.
 - `npm run typecheck` runs `tsc --noEmit` twice, once for `src` with `tsconfig.json` and once for `test` and `test-support` with `tsconfig.test.json`.
@@ -202,7 +203,7 @@ This repository is MIT licensed and can be adapted for another site. Before depl
 4. Give the Worker a unique `name` and rate-limit `namespace_id` values that no other Worker in your Cloudflare account uses.
 5. Attach your own custom domain. `workers_dev` and `preview_urls` are disabled in `wrangler.jsonc`.
 
-Run the checks from Develop and test, starting with `npm ci`, on the commit you deploy, because Wrangler builds the bundle from your own working tree and `node_modules`, not from a CI run. Then deploy with your Cloudflare account:
+Run the checks from Develop and test, starting with `npm ci --ignore-scripts`, on the commit you deploy, because Wrangler builds the bundle from your own working tree and `node_modules`, not from a CI run. Then deploy with your Cloudflare account:
 
 ```sh
 npm run deploy

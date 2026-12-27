@@ -1119,7 +1119,7 @@ test("P24c: the same depth limit covers a body without an id: a clean 400, no in
 });
 
 // The relay branch of closeListenStreamAfterAck had no
-// cancel hook, so a downstream cancel never reached the SDK's stream. The pinned SDK 2.4.0 never
+// cancel hook, so a downstream cancel never reached the SDK's stream. The SDK, read at 2.6.0, never
 // takes this branch with a stream that stays open (its first chunk is always the
 // acknowledgement and the 2025-era lane ends by itself), so this is insurance for an SDK update.
 // What this test proves: in isolation, with an upstream of its own that never ends and whose
@@ -2110,11 +2110,25 @@ function peerHoldProblem(readme: string, dependabot: string, lock: Parameters<ty
   const wanted = peers.map(([name, range]) => 'dependency-name: "' + name + '"' + (EXACT.test(range) ? "" : ' update-types: ["version-update:semver-major"]')).join(", ");
   return found === wanted ? null : "dependabot.yml holds " + (found || "none of them") + " where the lockfile asks for " + wanted;
 }
+// An MCP peer that agents asks for at an exact version is installed at that version. npm ci does not notice a wrong one
+// when the peer is optional, as the sdk is, so a green install says nothing about it (measured 2026-12-27, npm 11.21.3).
+function exactPeerProblem(lock: Parameters<typeof dependencyClaimProblem>[2]): string | null {
+  for (const [name, range] of Object.entries(lock.packages["node_modules/agents"]?.peerDependencies ?? {})) {
+    if (!name.startsWith("@modelcontextprotocol/") || !/^\d+\.\d+\.\d+$/.test(range)) continue;
+    const installed = (lock.packages["node_modules/" + name] as { version?: string } | undefined)?.version;
+    if (installed !== range) return "agents asks for " + name + " " + range + " and the lockfile installs " + (installed ?? "none");
+  }
+  return null;
+}
 test("Tek-1097: the README and dependabot.yml treat each MCP peer of agents as the lockfile does", () => {
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const dependabot = readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   assert.equal(peerHoldProblem(readme, dependabot, lock), null);
+  assert.equal(exactPeerProblem(lock), null);
+  const raised = JSON.parse(JSON.stringify(lock));
+  raised.packages["node_modules/@modelcontextprotocol/sdk"].version = "1.32.3";
+  assert.notEqual(exactPeerProblem(raised), null, "an sdk that agents does not ask for fails");
   // Negative controls. The first two put back what this repository had before this test: the README wording, and a server hold without update-types.
   assert.notEqual(peerHoldProblem(readme.replace(/ as peer dependencies: [^.]+\./, " as peer dependencies at exact versions."), dependabot, lock), null, "a README that calls all three exact fails");
   const holds: Record<string, string> = {
