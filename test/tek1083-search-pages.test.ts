@@ -223,7 +223,7 @@ test("S5: a raw __proto__ argument is reported alone, without the permitted quer
 });
 
 test("S6: a status, a redirect, a wrong type, a long answer, a dead site and a missing binding are tool errors", async () => {
-  assert.equal(await errorFor(() => markdownAnswer("# Search query has no searchable word\n", 400)), "The site search refused the query: it holds no word of at least two UTF-16 code units that starts and ends with a letter or a digit.");
+  assert.equal(await errorFor(() => markdownAnswer("# Search query has no searchable word\n", 400)), "The site search refused the query: no word in it has at least two UTF-16 code units left once the characters that are not letters or numbers are cut from its ends.");
   for (const status of [429, 500, 503]) {
     assert.equal(await errorFor(() => markdownAnswer("x", status)), `The site answered ${status} for /.well-known/search.`);
   }

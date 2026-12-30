@@ -337,6 +337,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-25 (Tek-1081): the server-log section says that search words go to Cloudflare AI Search.
     // 2026-12-27 (Tek-1095): the AI tools section says that Claude fills in the report of an MCP server security test by default.
     // 2026-12-30 (outside read of 2026-12-28): the paragraph on the virtual machine names the disk images among the routes out of it.
+    // 2026-12-30 (outside read of 2026-12-30): the Client material section says where the copies that can outlast the thirty days are described.
     assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-30/);
   }
 });

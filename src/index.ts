@@ -443,7 +443,7 @@ export const CONTACT = {
     client_material: [
       "An audit uses only public information, unless the client names a test account in writing and the written scope states what it allows. Public information means what the client's site and API serve to anyone, security scans of its domain and the answers that AI assistants give in anonymous sessions. An audit does not need production credentials, internal documents or the client's customer data. Active security testing is a separate add-on that uses the test accounts named in its signed authorization.",
       "Send material for an engagement by email, not over Signal or LinkedIn. If some arrives there anyway, it is moved to the client's folder and turva.dev's copy of the message is deleted.",
-      "Client material, including findings, evidence and test credentials, is stored only on systems needed for the work. Unless the law requires retention, it is deleted from them within thirty days of the engagement closing. The engagement closes on the day the last deliverable, any re-scan or retest included, is delivered. When no re-scan or retest is requested, or a requested one lapses or is not carried out, it closes 90 days after the last deliverable was delivered.",
+      "Client material, including findings, evidence and test credentials, is stored only on systems needed for the work. Unless the law requires retention, it is deleted from them within thirty days of the engagement closing. Some copies can outlast that, as described below for backups and in the sections AI tools and Where the work runs. The engagement closes on the day the last deliverable, any re-scan or retest included, is delivered. When no re-scan or retest is requested, or a requested one lapses or is not carried out, it closes 90 days after the last deliverable was delivered.",
       "For example, when the last deliverable arrives on 1 March and no re-scan or retest is requested, the engagement closes on 30 May. The material is then deleted from the working systems by 29 June, and has left every backup by 19 October.",
       "An engagement canceled before its agreed written kickoff, or after kickoff and before any delivery, closes 90 days after the cancellation. An engagement canceled after a partial delivery closes 90 days after the last deliverable was delivered, or on the day of the cancellation if that is later.",
       "The file backups on turva.dev's own network storage keep earlier versions of a file for up to 30 days and snapshots for up to 11 weeks. The cloud backup, encrypted on turva.dev's own network storage before upload, keeps its versions for up to 11 weeks. Disk images of the workstation, which include the virtual machine's disk file, are kept for up to 14 weeks, plus up to 14 days in the snapshots of the storage that holds them.",
@@ -711,7 +711,7 @@ const pageIndexOutput = z.strictObject({
 // does, so searchSitePages counts the code units itself before the site is asked.
 const SEARCH_QUERY_MAX_LENGTH = 200;
 const searchInput = z.strictObject({
-  query: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH).describe("The words or the question to search for, for example how to serve markdown to agents. The pages are in English. At most 200 UTF-16 code units, with at least one word of two code units. Leave out personal data, because the site can pass the text on to Cloudflare AI Search."),
+  query: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH).describe("The words or the question to search for, for example how to serve markdown to agents. The pages are in English. At most 200 UTF-16 code units. At least one word must have two or more code units left once the characters that are not letters or numbers are cut from its ends. Leave out personal data, because the site can pass the text on to Cloudflare AI Search."),
 });
 
 const searchOutput = z.strictObject({
@@ -953,7 +953,7 @@ async function readSiteUrl(site: SiteBinding | undefined, url: URL, tool: SiteTo
     // The site answers 400 to a query it cannot search with. The length is checked before the call, so what is left is
     // a query without a word.
     if (tool === "search_pages" && res.status === 400) {
-      return pageError("The site search refused the query: it holds no word of at least two UTF-16 code units that starts and ends with a letter or a digit.");
+      return pageError("The site search refused the query: no word in it has at least two UTF-16 code units left once the characters that are not letters or numbers are cut from its ends.");
     }
     return pageError(`The site answered ${res.status} for ${shownPath}.`);
   }
@@ -1222,7 +1222,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.2",
+  version: "1.17.3",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1403,7 +1403,7 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "search_pages",
     {
       title: "Search the pages of turva.dev",
-      description: "Searches the pages of turva.dev by your own words and returns at most ten of them, best match first, each with its title, its description and a path that get_page accepts as it stands. Use this when a user asks about a topic and you do not know which guide, blog post or page covers it, then call get_page with a path to read the page. For the whole list of pages use get_page_index. For the services and prices use get_services, and for who runs turva.dev use get_contact. It searches turva.dev's own pages and not the web. A call sends at most one GET request to turva.dev, through a service binding that reaches no other host, and from your request it forwards only the text of the query. The site passes that text on to Cloudflare AI Search, up to a query limit, and answered_by says whether AI Search or the site's own keyword match answered. The result is a list of pages and not an answer to the question. A tool error comes back when the query holds no word of at least two UTF-16 code units, or when the site answers with a status other than 2xx or in a form this tool cannot read. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and get_page_index, and a call above it returns a tool error without a request to turva.dev.",
+      description: "Searches the pages of turva.dev by your own words and returns at most ten of them, best match first, each with its title, its description and a path that get_page accepts as it stands. Use this when a user asks about a topic and you do not know which guide, blog post or page covers it, then call get_page with a path to read the page. For the whole list of pages use get_page_index. For the services and prices use get_services, and for who runs turva.dev use get_contact. It searches turva.dev's own pages and not the web. A call sends at most one GET request to turva.dev, through a service binding that reaches no other host, and from your request it forwards only the text of the query. The site passes that text on to Cloudflare AI Search, up to a query limit, and answered_by says whether AI Search or the site's own keyword match answered. The result is a list of pages and not an answer to the question. A tool error comes back when no word of the query has at least two UTF-16 code units left once the characters that are not letters or numbers are cut from its ends, or when the site answers with a status other than 2xx or in a form this tool cannot read. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and get_page_index, and a call above it returns a tool error without a request to turva.dev.",
       annotations: READ_ONLY,
       inputSchema: searchInput,
       outputSchema: searchOutput,
