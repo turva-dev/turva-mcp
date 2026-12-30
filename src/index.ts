@@ -229,7 +229,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-27",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-30",
     ],
   },
   sample_report: {
@@ -483,7 +483,7 @@ export const CONTACT = {
     where_the_work_runs: [
       "Work agreed with a client runs in a virtual machine kept apart from the rest of turva.dev's workstation, in a folder of its own for each client. No credentials for turva.dev's site, repositories or publishing are stored in that virtual machine. The AI tool's connectors that could write to them are blocked there by rules in the tool's settings. Each client session is instructed to check at the start that they are still blocked.",
       "The API keys for the models used in security work are passed into the virtual machine only for each run and held in the run's process environment. The run's files are checked for them and cleaned when the run ends. Anything delivered to the client, such as the report, is moved out of the virtual machine and sent from the workstation itself.",
-      "The virtual machine isolates execution. Code that is run, packages that are installed and the working files stay inside it, apart from the delivered copy and the session records described below. It does not isolate what the AI model reads, because the model runs at its provider under the terms in the AI tools sections.",
+      "The virtual machine isolates execution. Code that runs, installed packages and working files stay inside it, apart from the delivered copy, the session records described below and the workstation's disk images. It does not isolate what the AI model reads, because the model runs at its provider under the terms in the AI tools sections.",
       "The AI tool's record of each working session is kept both in the virtual machine and on the workstation. Within thirty days of the engagement closing, the client's folder and its session records are deleted from the virtual machine. The tool's shared prompt history there, which can also name the client, is deleted by hand. On the workstation, the delivered copy and the session records are deleted, and the restore point taken at kickoff is removed. The client's sessions are removed from the AI tool's list of past sessions by hand.",
       "Engagements do not overlap in the virtual machine by default. If they do, the restore point taken for the later engagement also holds the earlier client's folder. That copy is removed only when the later engagement closes, which can be more than thirty days after the earlier one closed. Its backups follow the 16-week rule from the day that copy is removed, so in that case the earlier client's material can stay in backups longer than the example above shows.",
       "Deletion removes the files and does not overwrite the freed disk space. Backups, including the virtual machine's disk images, follow the rotation in the Client material section.",
@@ -511,7 +511,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-27",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-30",
     ],
   },
 } as const;
@@ -698,10 +698,10 @@ const pageIndexOutput = z.strictObject({
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
   skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted. The Agent endpoints section is skipped whole, from its level 2 heading to the next level 2 heading: its links are not listed or counted."),
   sections: z.array(z.strictObject({
-    title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 characters. Links that come before the first heading are listed under Index."),
+    title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 UTF-16 code units. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
       path: z.string().describe("The path of the page on turva.dev. Pass it to get_page as it stands. Paths in the index today end in .md or have no extension and are served as text/markdown. A path is listed only when its form is one that get_page accepts."),
-      title: z.string().describe("The title of the page as the index words it, at most 200 characters, or the page path when the title is empty."),
+      title: z.string().describe("The title of the page as the index words it, at most 200 UTF-16 code units, or the page path when the title is empty."),
     })).describe("The pages of the section, in the order of the index."),
   })).describe("The sections of the index in its order. A section with no listed page is left out."),
 });
@@ -711,7 +711,7 @@ const pageIndexOutput = z.strictObject({
 // does, so searchSitePages counts the code units itself before the site is asked.
 const SEARCH_QUERY_MAX_LENGTH = 200;
 const searchInput = z.strictObject({
-  query: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH).describe("The words or the question to search for, for example how to serve markdown to agents. The pages are in English. At most 200 UTF-16 code units, with at least one word of two characters. Leave out personal data, because the site can pass the text on to Cloudflare AI Search."),
+  query: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH).describe("The words or the question to search for, for example how to serve markdown to agents. The pages are in English. At most 200 UTF-16 code units, with at least one word of two code units. Leave out personal data, because the site can pass the text on to Cloudflare AI Search."),
 });
 
 const searchOutput = z.strictObject({
@@ -825,7 +825,7 @@ function overLimitError(tool: SiteTool) {
 
 export function pageUrlFor(path: unknown): { url: URL } | { refusal: string } {
   if (typeof path !== "string" || path === "") return { refusal: "path must be a non-empty string" };
-  if (path.length > PAGE_PATH_MAX_LENGTH) return { refusal: `path must be at most ${PAGE_PATH_MAX_LENGTH} characters` };
+  if (path.length > PAGE_PATH_MAX_LENGTH) return { refusal: `path must be at most ${PAGE_PATH_MAX_LENGTH} UTF-16 code units` };
   if (!path.startsWith("/") || path.startsWith("//")) return { refusal: "path must start with a single slash" };
   for (const ch of path) {
     const code = ch.codePointAt(0)!;
@@ -953,7 +953,7 @@ async function readSiteUrl(site: SiteBinding | undefined, url: URL, tool: SiteTo
     // The site answers 400 to a query it cannot search with. The length is checked before the call, so what is left is
     // a query without a word.
     if (tool === "search_pages" && res.status === 400) {
-      return pageError("The site search refused the query: it holds no word of at least two characters that starts and ends with a letter or a digit.");
+      return pageError("The site search refused the query: it holds no word of at least two UTF-16 code units that starts and ends with a letter or a digit.");
     }
     return pageError(`The site answered ${res.status} for ${shownPath}.`);
   }
@@ -1026,7 +1026,14 @@ function pageIndexPath(href: string): string | undefined {
   return url.pathname;
 }
 
-const tidyIndexText = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+// Cut a string to at most max UTF-16 code units without leaving half of a surrogate pair at the end. slice() counts code
+// units, so a cut inside a pair left a lone high surrogate, which is not a character and has no UTF-8 form
+// (outside read 2026-12-28, L1). The hosted validator and its package cut the same way.
+function cut(text: string, max: number): string {
+  const head = text.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(head) ? head.slice(0, -1) : head;
+}
+const tidyIndexText = (text: string, max: number) => cut(text.replace(/\s+/g, " ").trim(), max);
 // MCP-8: a heading is compared with a surrounding ** or __ emphasis removed, so a bold "Agent endpoints" is still that section.
 const stripIndexEmphasis = (text: string) => text.replace(/^(\*\*|__)(.+)\1$/, "$2").trim();
 // MCP-8: removes a CommonMark closing sequence (trailing # characters after a space or a tab) from a heading's text.
@@ -1215,7 +1222,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.1",
+  version: "1.17.2",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
@@ -1396,7 +1403,7 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "search_pages",
     {
       title: "Search the pages of turva.dev",
-      description: "Searches the pages of turva.dev by your own words and returns at most ten of them, best match first, each with its title, its description and a path that get_page accepts as it stands. Use this when a user asks about a topic and you do not know which guide, blog post or page covers it, then call get_page with a path to read the page. For the whole list of pages use get_page_index. For the services and prices use get_services, and for who runs turva.dev use get_contact. It searches turva.dev's own pages and not the web. A call sends at most one GET request to turva.dev, through a service binding that reaches no other host, and from your request it forwards only the text of the query. The site passes that text on to Cloudflare AI Search, up to a query limit, and answered_by says whether AI Search or the site's own keyword match answered. The result is a list of pages and not an answer to the question. A tool error comes back when the query holds no word of at least two characters, or when the site answers with a status other than 2xx or in a form this tool cannot read. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and get_page_index, and a call above it returns a tool error without a request to turva.dev.",
+      description: "Searches the pages of turva.dev by your own words and returns at most ten of them, best match first, each with its title, its description and a path that get_page accepts as it stands. Use this when a user asks about a topic and you do not know which guide, blog post or page covers it, then call get_page with a path to read the page. For the whole list of pages use get_page_index. For the services and prices use get_services, and for who runs turva.dev use get_contact. It searches turva.dev's own pages and not the web. A call sends at most one GET request to turva.dev, through a service binding that reaches no other host, and from your request it forwards only the text of the query. The site passes that text on to Cloudflare AI Search, up to a query limit, and answered_by says whether AI Search or the site's own keyword match answered. The result is a list of pages and not an answer to the question. A tool error comes back when the query holds no word of at least two UTF-16 code units, or when the site answers with a status other than 2xx or in a form this tool cannot read. The rate limit is about 25 calls per 60 seconds per client, counted together with get_page and get_page_index, and a call above it returns a tool error without a request to turva.dev.",
       annotations: READ_ONLY,
       inputSchema: searchInput,
       outputSchema: searchOutput,
@@ -1411,7 +1418,7 @@ function createServer(site?: SiteBinding, getPageAllowed?: () => Promise<boolean
     "get_page",
     {
       title: "Page of turva.dev as markdown",
-      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call search_pages with the topic or get_page_index for the whole list first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host and forwards nothing from your request. A refused path sends none, and neither does a call above the limit of about 25 calls per 60 seconds per client, counted together with get_page_index and search_pages. It refuses a path outside turva.dev, an answer longer than 262144 bytes, a content type other than text/markdown or text/plain and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
+      description: "Returns the markdown of one page on turva.dev, read from the site when you call it. The markdown is the main content the site serves to a request for text/markdown, without the frame around it, so it is not the HTML page byte for byte. Use this when a user asks about a guide, a blog post or a page the other tools do not cover, or wants a page's own wording. If you do not know the path, call search_pages with the topic or get_page_index for the whole list first. For the services and prices use get_services, and for who runs turva.dev use get_contact. Each call with an accepted path within the rate limit sends one GET request to turva.dev through a service binding that reaches no other host, and from your request it forwards only the path. A refused path sends none, and neither does a call above the limit of about 25 calls per 60 seconds per client, counted together with get_page_index and search_pages. It refuses a path outside turva.dev, an answer longer than 262144 bytes, a content type other than text/markdown or text/plain and any status other than 2xx. It does not follow a redirect: when the new path is on turva.dev, the error names it and you call again with it.",
       annotations: READ_ONLY,
       inputSchema: pageInput,
       outputSchema: pageOutput,
@@ -1921,7 +1928,7 @@ function invalidParamsReason(method: string, params: unknown): string | undefine
     const parsed = specTypeSchemas.InitializeRequestParams["~standard"].validate(params);
     if (parsed.issues !== undefined) {
       // A caller-chosen key in the path is cut like the argument keys (MAX_ECHOED_ARGUMENT_KEY_LENGTH).
-      const path = (parsed.issues[0].path ?? []).map((part) => String(typeof part === "object" ? part.key : part).slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH));
+      const path = (parsed.issues[0].path ?? []).map((part) => cut(String(typeof part === "object" ? part.key : part), MAX_ECHOED_ARGUMENT_KEY_LENGTH));
       return `${["params", ...path].join(".")} is invalid`;
     }
   }
@@ -1960,7 +1967,7 @@ function toolArgumentError(id: string | number, toolName: string, keys: string[]
   // not permit.
   const permitted = toolName === "get_page" ? "path" : toolName === "search_pages" ? "query" : undefined;
   const refused = keys.filter((k) => k !== permitted);
-  const listed = refused.slice(0, MAX_ECHOED_ARGUMENT_KEYS).map((k) => `'${k.slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH)}'`).join(", ");
+  const listed = refused.slice(0, MAX_ECHOED_ARGUMENT_KEYS).map((k) => `'${cut(k, MAX_ECHOED_ARGUMENT_KEY_LENGTH)}'`).join(", ");
   const more = refused.length > MAX_ECHOED_ARGUMENT_KEYS ? ` and ${refused.length - MAX_ECHOED_ARGUMENT_KEYS} more` : "";
   return withMcpCorsHeaders(Response.json({
     jsonrpc: "2.0",
@@ -1980,7 +1987,7 @@ function toolArgumentError(id: string | number, toolName: string, keys: string[]
 // spliced into the message string.
 function unknownToolError(modern: boolean, id: string | number, toolName: string): Response {
   const truncated = toolName.length > MAX_ECHOED_TOOL_NAME_LENGTH;
-  const name = truncated ? toolName.slice(0, MAX_ECHOED_TOOL_NAME_LENGTH) : toolName;
+  const name = truncated ? cut(toolName, MAX_ECHOED_TOOL_NAME_LENGTH) : toolName;
   return mcpError(modern, 200, -32602, "Invalid params: unknown tool name", id, { tool: { name, truncated } });
 }
 
@@ -2004,7 +2011,7 @@ function plainToolsCallSchemaMessage(message: string): string {
   }
   // The SDK checks the whole request, so its path starts at params. A caller-chosen key in it is
   // cut like the argument keys (MAX_ECHOED_ARGUMENT_KEY_LENGTH).
-  const parts = path.map((part) => String(part).slice(0, MAX_ECHOED_ARGUMENT_KEY_LENGTH));
+  const parts = path.map((part) => cut(String(part), MAX_ECHOED_ARGUMENT_KEY_LENGTH));
   return `Invalid params: ${(parts[0] === "params" ? parts : ["params", ...parts]).join(".")} is invalid`;
 }
 
@@ -2105,7 +2112,7 @@ function headerMismatchAnswer(request: Request, body: Record<string, unknown>, m
     const unsupported = new UnsupportedProtocolVersionError({ supported: [MODERN_PROTOCOL_VERSION], requested: revision ?? "unknown" });
     return mcpError(true, 400, unsupported.code, unsupported.message, id, asData(unsupported.data));
   }
-  const cap = (value: string) => value.slice(0, MAX_ECHOED_TOOL_NAME_LENGTH);
+  const cap = (value: string) => cut(value, MAX_ECHOED_TOOL_NAME_LENGTH);
   const mismatch = (header: string, reason: string) =>
     mcpError(true, 400, -32020, `Bad Request: the request headers and body disagree: ${reason}`, id, { mismatch: { header, body: reason } });
   const methodHeader = request.headers.get("Mcp-Method");

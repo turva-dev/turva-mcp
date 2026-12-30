@@ -1183,6 +1183,35 @@ test("P26: the Origin and the initialize issue path are echoed only up to a limi
   assert.ok(ok64.error!.message.includes("k".repeat(64)), "a 64 character key is echoed whole");
 });
 
+// Outside read 2026-12-28, L1: slice() counts UTF-16 code units, so a cut inside a surrogate pair sent half of it back.
+test("L1: a cut caller value or index title never ends in half a surrogate pair", async () => {
+  const value = "x" + "\u{1F600}".repeat(120);
+  const headerValue = "=?base64?" + Buffer.from(value).toString("base64") + "?=";
+  const modern = { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call" };
+  const experimental = { protocolVersion: "2025-06-18", capabilities: { experimental: { [value]: 1 } }, clientInfo: { name: "x", version: "1" } };
+  const cases: [string, unknown, Record<string, string>][] = [
+    ["tool name", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: value, arguments: {}, _meta: META } }, { ...modern, "Mcp-Name": headerValue }],
+    ["argument key", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_services", arguments: { [value]: 1 }, _meta: META } }, { ...modern, "Mcp-Name": "get_services" }],
+    ["initialize path", { jsonrpc: "2.0", id: 3, method: "initialize", params: experimental }, {}],
+    ["missing Mcp-Name", { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: value, arguments: {}, _meta: META } }, modern],
+  ];
+  for (const [label, body, headers] of cases) {
+    const text = await (await post(body, headers)).text();
+    assert.match(text, /x(\u{1F600}){31}/u, label + ": the value comes back up to the limit");
+    assert.doesNotMatch(text, /x(\u{1F600}){32}/u, label + ": and no further");
+    assert.doesNotMatch(text, /\\ud83d/i, label + ": no lone surrogate in the JSON text");
+  }
+  const index = parsePageIndex("## " + value + "\n- [" + value + "](/services.md)");
+  assert.equal(index.sections[0]!.title, "x" + "\u{1F600}".repeat(59), "a section title is cut before the pair that crosses 120 code units");
+  assert.equal(index.sections[0]!.pages[0]!.title, "x" + "\u{1F600}".repeat(99), "and a page title before the one that crosses 200");
+});
+
+test("get_page says that the path of the request is what it forwards", async () => {
+  const tool = ((await call("tools/list")).tools as { name: string; description: string }[]).find((t) => t.name === "get_page")!;
+  assert.match(tool.description, /from your request it forwards only the path\./);
+  assert.doesNotMatch(tool.description, /forwards nothing from your request/);
+});
+
 // Deployment and repository hygiene: these read files and assert what they must keep saying.
 test("P27: deployment and repository hygiene: no preview URLs, a named rate-limit binding, a bounded CI job, credential file patterns in .gitignore", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
