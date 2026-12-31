@@ -47,13 +47,13 @@ it stays until the SDK REQUIRES the 2.x adapter: as long as the SDK's own
 range still permits 1.x, removing the override lets a known-vulnerable
 version back into the lockfile of a public repository people fork.
 
-*Corrected 2026-08-16. The first paragraph
+*Corrected 2026-08-16. The `@hono/node-server` paragraph
 placed the fixed 2.0.5 release beyond the range the SDK declares. That was true
 of SDK 1.29.0 and is not true of 1.30.0, of 1.32.1 or of 1.32.2. The
 closing sentence also read as if the override were already due to come out. Update 2026-11-05: 1.32.2 has been the
 pinned release since 2026-11-02.*
 
-*Corrected 2026-09-23. The paragraph
+*Corrected 2026-09-23. The `@hono/node-server` paragraph
 miscounted the SDK modules that import the adapter, and it named the wrong
 transport for the entry point of the Agents SDK. Its conclusion, that the
 adapter never reached the deployed bundle, was right, and the reasons given

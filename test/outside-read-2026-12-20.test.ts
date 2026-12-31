@@ -27,7 +27,8 @@ test("MCP-1: the audit carries the hostname rule, the question count, the three 
   assert.ok(audit, "the audit is in the catalogue");
   assert.match(audit.summary, /Each hostname named in the written scope is one target: a site and its API count as two on different hostnames and one on the same\./);
   assert.match(audit.deliverable, /I put each of 20 recorded questions to all three assistants named in the written scope\./);
-  assert.match(audit.deliverable, /I read the finished report and approve it before it is sent\. I do not reproduce each finding by hand\./);
+  // 2026-12-31 (Tek-1129): the sentence now says who does the review first and who goes through it.
+  assert.match(audit.deliverable, /Claude does the review first, and I go through all of it before the report is sent\. I approve the finished report and do not reproduce each finding by hand\./);
   assert.match(SERVICES.pricing_note, /Listed prices exclude VAT and are valid until \d{4}-\d{2}-\d{2}\./);
 });
 
@@ -103,7 +104,7 @@ test("MCP-8: a heading that only contains the words, a four-space indented line 
 
 // Independent check 2026-12-20, F1: the price date sentence follows the quote line as its own sentence.
 test("F1: the price validity sentence is a sentence of its own after the quote line", () => {
-  assert.match(SERVICES.pricing_note, /Request a quote: turva\.dev\. Listed prices exclude VAT and are valid until 2027-06-30\./);
+  assert.match(SERVICES.pricing_note, /Request a quote at https:\/\/turva\.dev\/contact\. Listed prices exclude VAT and are valid until 2027-06-30\./);
 });
 
 // Independent check 2026-12-20, F2: the heading is read in time linear in the line, also on a long run of spaces.
