@@ -486,7 +486,7 @@ export const CONTACT = {
       "The API keys for the models used in security work are passed into the virtual machine only for each run and held in the run's process environment. The run's files are checked for them and cleaned when the run ends. Anything delivered to the client, such as the report, is moved out of the virtual machine and sent from the workstation itself.",
       "The virtual machine isolates execution. Code that runs, installed packages and working files stay inside it, apart from the delivered copy, the session records described below and the workstation's disk images. It does not isolate what the AI model reads, because the model runs at its provider under the terms in the AI tools sections.",
       "The AI tool's record of each working session is kept both in the virtual machine and on the workstation. Within thirty days of the engagement closing, the client's folder and its session records are deleted from the virtual machine. The tool's shared prompt history there, which can also name the client, is deleted by hand. On the workstation, the delivered copy and the session records are deleted, and the restore point taken at kickoff is removed. The client's sessions are removed from the AI tool's list of past sessions by hand.",
-      "Engagements do not overlap in the virtual machine by default. If they do, the restore point taken for the later engagement also holds the earlier client's folder. That copy is removed only when the later engagement closes, which can be more than thirty days after the earlier one closed. Its backups follow the 16-week rule from the day that copy is removed, so in that case the earlier client's material can stay in backups longer than the example above shows.",
+      "Engagements do not overlap in the virtual machine by default. If they do, the later engagement's restore point also holds the earlier client's folder. That copy is removed within thirty days of the later engagement closing, which can be more than thirty days after the earlier one closed. Its backups follow the 16-week rule from the day that copy is removed, so in that case the earlier client's material can stay in backups longer than the example above shows.",
       "Deletion removes the files and does not overwrite the freed disk space. Backups, including the virtual machine's disk images, follow the rotation in the Client material section.",
     ],
     providers: [
@@ -662,12 +662,12 @@ const contactOutput = z.strictObject({
     overview: paragraphs("What the site does and does not use. What the legal page says about cookies is in the sibling field cookies."),
     roles: paragraphs("The controller, the lawful bases, Article 14 and processing as a client's processor."),
     server_logs: paragraphs("The request logs, their retention, the analysis of a traffic spike and the llms.txt validator."),
-    international_transfers: paragraphs("The transfer mechanism for each provider, and what the validator sends for a site that is not on Cloudflare."),
+    international_transfers: paragraphs("What the legal page says under International transfers about the providers it names there, and what the validator sends for a site that is not on Cloudflare."),
     email: paragraphs("How long email is kept and when it is deleted."),
     client_material: paragraphs("Where client material is stored, when it is deleted, backups and credentials."),
     public_site_briefs: paragraphs("How a brief about a company's public website is published."),
     outreach_records: paragraphs("What the record of a company researched for outreach holds, its lawful basis and its retention."),
-    ai_tools: paragraphs("Which AI tool is used and how its provider handles the data."),
+    ai_tools: paragraphs("Which AI tools are used and how client material is processed."),
     ai_tools_in_security_work: paragraphs("The model used in security work and who provides it, the hardware it runs on, who sends the test requests and what a check the model declines means for the report."),
     where_the_work_runs: paragraphs("The virtual machine that client work runs in, what is kept apart from the rest of the workstation, and what is deleted from it and when."),
     providers: paragraphs("The providers that process data and what each one holds."),
@@ -697,7 +697,7 @@ const pageOutput = z.strictObject({
 const pageIndexOutput = z.strictObject({
   source: z.string().describe("The path of the index that was read, always /llms.txt."),
   count: z.number().describe("The number of pages listed in sections, which is the sum of the page counts of all sections."),
-  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, a page the index links twice after its first section and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted. The Agent endpoints section is skipped whole, from its level 2 heading to the next level 2 heading: its links are not listed or counted."),
+  skipped_links: z.number().describe("The number of links in the index that are not listed. Only a bullet list item, one that starts with -, * or +, whose link has the form [text](address) with no space or parenthesis in the address is counted, and so is a bullet item whose link text holds nested square brackets, even when its link has a title after its address. The reasons are: a link to another host, a link whose path get_page would refuse, a link to a file that is not a page, such as a feed or a JSON document, a link with a query string or a fragment, a line whose link text holds nested square brackets, every link after the first to a page the index links twice or more and every link past the limit of 500 pages. A numbered list item, a link with a title after its address, no nested square brackets in its text and no other link on the same line, a reference-style link and a line that is not a list item are not counted. The Agent endpoints section is skipped whole, from its level 2 heading to the next level 2 heading: its links are not listed or counted."),
   sections: z.array(z.strictObject({
     title: z.string().describe("The heading of the section in the index, such as Services, Guides or Blog, at most 120 UTF-16 code units. Links that come before the first heading are listed under Index."),
     pages: z.array(z.strictObject({
@@ -1223,7 +1223,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.5",
+  version: "1.17.6",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
