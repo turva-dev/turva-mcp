@@ -13,6 +13,12 @@ range that the SDK declares. The source map of the Worker bundle lists no file
 from `hono`, and the built `index.js` was byte-identical before and after the
 change.
 
+An `overrides` entry forced `ws` to `^8.23.0` from 2026-12-02. It cleared
+GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which `miniflare` pulls in through wrangler.
+The advisory covers 8.0.0 to 8.22.2 and was in the development tree only.
+Wrangler 4.171.1 brought in `miniflare` 5.20261203.0-beta, which declares `ws`
+at exactly 8.23.1, so the entry was removed on 2026-12-07.
+
 A critical advisory source in one transitive package stopped the dependency
 audit on 2026-12-01. `cross-spawn` 7.0.6, which
 `@modelcontextprotocol/client` 2.4.0 and `@modelcontextprotocol/sdk` 1.32.2 pull

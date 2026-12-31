@@ -9,17 +9,20 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-12-28 with `npm audit --omit=dev`, which
-reported 0 vulnerabilities, and `npm audit` over the whole tree reported 0 too. The
-development tree had last held one advisory, GHSA-37g9-w4hg-h9qr in `ws` 8.21.0, which
-`miniflare` pulls in through wrangler. The advisory covers 8.0.0 to 8.22.2 and was in
-the development tree only. Since wrangler 4.171.1, `miniflare` 5.20261203.0-beta
-declares `ws` at exactly 8.23.1, so the `overrides` entry that had forced `ws` to
-`^8.23.0` was removed on 2026-12-07, and the lockfile still resolves 8.23.1. CI runs
+None in the runtime tree. Checked 2026-12-31: `npm audit --omit=dev` reported 0
+vulnerabilities, and `npm audit` over the whole tree reported 0 too. Until that day
+the lockfile held `ws` 8.23.1, which `miniflare` pulls in through wrangler. Four
+advisories cover that version: GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, fixed in
+8.23.2, and GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525, fixed in 8.23.4. All four
+are denial of service by a WebSocket peer: one fills the memory of the other side,
+one crashes its process and two keep it busy. `ws` is in the development tree only.
+`miniflare` 5.20261217.1 declares it at exactly 8.23.1, so an `overrides` entry in
+`package.json` forces `ws` to `^8.23.4` and the lockfile resolves 8.23.4. The entry
+comes out when `miniflare` itself declares 8.23.4 or later. CI runs
 `npm audit --omit=dev --audit-level=moderate` on every push and pull request,
 so a moderate or higher advisory in a runtime dependency fails the build.
 
-The advisories that were open and are now closed are recorded with their dates in [docs/history.md](docs/history.md).
+Earlier advisories that are now closed are recorded with their dates in [docs/history.md](docs/history.md).
 
 Before those, one advisory was a path traversal in the
 `serve-static` part of `@hono/node-server`, and it arrived transitively:
