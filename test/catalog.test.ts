@@ -339,6 +339,7 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-30 (outside read of 2026-12-28): the paragraph on the virtual machine names the disk images among the routes out of it.
     // 2026-12-30 (outside read of 2026-12-30): the Client material section says where the copies that can outlast the thirty days are described.
     // 2026-12-31 (Tek-1120): the Outreach records section says that a deleted repository can be restored for 90 days.
+    // 2026-12-31 (Tek-1122): the same section says how long Anthropic keeps the sessions of the Claude app.
     assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-31/);
   }
 });

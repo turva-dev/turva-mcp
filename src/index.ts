@@ -458,6 +458,7 @@ export const CONTACT = {
       "The contact person's details are kept for 24 months from the latest contact. If turva.dev never wrote to the person, the 24 months run from the day the record entered turva.dev's deletion register, 11 December 2026 at the earliest. turva.dev then deletes the name, title, email address, notes and the public page's address. The company's name, its domain and the dates of contact stay.",
       "The contact person's details are in turva.dev's private GitHub repository, work folders, mailbox and Claude app sessions. When they are deleted, at 24 months or sooner on request, the earlier versions that hold them are removed from the repository's version history within 12 months, by moving to a new repository and deleting the old one, and from turva.dev's backups within 16 weeks after that. A deleted repository can be restored for 90 days.",
       "turva.dev researches companies and prepares its outreach in the Claude app, so Anthropic also processes the contact's details. Model training is turned off in the account used for this, which never handles client material. Anthropic's privacy policy says that Anthropic still uses inputs and outputs for model improvement when conversations or the account are flagged for safety review or when the user has reported the material to Anthropic.",
+      "Within the Claude app, turva.dev does this work in Claude Code. For an account with model training turned off, Anthropic's data usage page gives Claude Code data a retention period of 30 days. Anthropic's retention article says that a deleted conversation leaves Anthropic's back-end storage systems within 30 days. If Anthropic's systems flag a chat or session as violating its Usage Policy, inputs and outputs are kept for up to two years, and their trust and safety classification scores for up to seven years. Feedback sent to Anthropic is kept for five years, and de-identified data can be kept longer for research or statistics. In all cases, the article adds, Anthropic may keep chats and coding sessions as required by law, to resolve disputes or as necessary to combat violations of its Usage Policy.",
       "A company that asks not to be contacted stays on an exclusion list for as long as that request stands. An objection at any time stops further contact.",
     ],
     ai_tools: [
@@ -1222,7 +1223,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.4",
+  version: "1.17.5",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
