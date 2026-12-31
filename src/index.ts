@@ -229,7 +229,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-30",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-31",
     ],
   },
   sample_report: {
@@ -456,7 +456,7 @@ export const CONTACT = {
     outreach_records: [
       "When turva.dev researches a company for outreach, it records the company, its domain and any dates of contact. About the business contact it records the name, title, email address, notes and the public page where the contact was found. Keeping the record stops the same company from being contacted twice and lets the promised rescan be sent. The lawful basis is legitimate interest.",
       "The contact person's details are kept for 24 months from the latest contact. If turva.dev never wrote to the person, the 24 months run from the day the record entered turva.dev's deletion register, 11 December 2026 at the earliest. turva.dev then deletes the name, title, email address, notes and the public page's address. The company's name, its domain and the dates of contact stay.",
-      "The contact person's details are in turva.dev's private GitHub repository, work folders, mailbox and Claude app sessions. When they are deleted, at 24 months or sooner on request, the earlier versions that hold them are removed from the repository's version history within 12 months, by moving to a new repository and deleting the old one, and from turva.dev's backups within 16 weeks after that.",
+      "The contact person's details are in turva.dev's private GitHub repository, work folders, mailbox and Claude app sessions. When they are deleted, at 24 months or sooner on request, the earlier versions that hold them are removed from the repository's version history within 12 months, by moving to a new repository and deleting the old one, and from turva.dev's backups within 16 weeks after that. A deleted repository can be restored for 90 days.",
       "turva.dev researches companies and prepares its outreach in the Claude app, so Anthropic also processes the contact's details. Model training is turned off in the account used for this, which never handles client material. Anthropic's privacy policy says that Anthropic still uses inputs and outputs for model improvement when conversations or the account are flagged for safety review or when the user has reported the material to Anthropic.",
       "A company that asks not to be contacted stays on an exclusion list for as long as that request stands. An objection at any time stops further contact.",
     ],
@@ -511,7 +511,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-30",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-31",
     ],
   },
 } as const;
@@ -658,20 +658,20 @@ const contactOutput = z.strictObject({
   }).describe("Who runs turva.dev and the registered business behind it."),
   privacy: z.strictObject({
     url: z.string().describe("The turva.dev legal page that states the privacy notice."),
-    overview: paragraphs("What the site does and does not use. The cookies it sets are in the sibling field cookies."),
+    overview: paragraphs("What the site does and does not use. What the legal page says about cookies is in the sibling field cookies."),
     roles: paragraphs("The controller, the lawful bases, Article 14 and processing as a client's processor."),
     server_logs: paragraphs("The request logs, their retention, the analysis of a traffic spike and the llms.txt validator."),
     international_transfers: paragraphs("The transfer mechanism for each provider, and what the validator sends for a site that is not on Cloudflare."),
     email: paragraphs("How long email is kept and when it is deleted."),
     client_material: paragraphs("Where client material is stored, when it is deleted, backups and credentials."),
     public_site_briefs: paragraphs("How a brief about a company's public website is published."),
-    outreach_records: paragraphs("What the record of a company that was written to holds, its lawful basis and its retention."),
+    outreach_records: paragraphs("What the record of a company researched for outreach holds, its lawful basis and its retention."),
     ai_tools: paragraphs("Which AI tool is used and how its provider handles the data."),
     ai_tools_in_security_work: paragraphs("The model used in security work and who provides it, the hardware it runs on, who sends the test requests and what a check the model declines means for the report."),
     where_the_work_runs: paragraphs("The virtual machine that client work runs in, what is kept apart from the rest of the workstation, and what is deleted from it and when."),
     providers: paragraphs("The providers that process data and what each one holds."),
     data_rights: paragraphs("The rights of a person whose data is processed and how to use them."),
-    cookies: paragraphs("The cookies the site sets."),
+    cookies: paragraphs("What the legal page says about cookies."),
     updates: paragraphs("The Updates section of the legal page, which dates the privacy sections."),
   }).describe("The privacy sections of the legal page, every paragraph of every section listed, quoted as the page words them. A markdown link is reduced to its text."),
 });
@@ -1222,7 +1222,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.3",
+  version: "1.17.4",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

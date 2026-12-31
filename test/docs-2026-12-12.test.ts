@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import worker, { CONTACT, SERVICES, parsePageIndex } from "../src/index.ts";
 import { ctx } from "../test-support/context.ts";
 
@@ -160,8 +160,10 @@ test("K23 R27: the README CI sentence names the install command ci.yml runs", ()
   assert.ok(read("../README.md").includes("The job runs `" + run + "`, then"), "README names the same command");
 });
 
-test("K23 R28: no test comment names tools/verify.mjs, which does not exist in the worker repository", () => {
-  assert.doesNotMatch(read("./catalog.test.ts"), /tools\/verify\.mjs/);
+test("K23 R28: no other test file names tools/verify.mjs, which does not exist in the worker repository", () => {
+  const files = readdirSync(new URL(".", import.meta.url)).filter((name) => name.endsWith(".test.ts") && name !== "docs-2026-12-12.test.ts");
+  assert.ok(files.includes("catalog.test.ts") && files.length > 10, "the test files are read (saw " + files.length + ")");
+  for (const name of files) assert.doesNotMatch(read("./" + name), /tools\/verify\.mjs/, name);
 });
 
 test("K22 R11: the privacy.overview description promises only what the field holds and names the cookies field", async () => {
