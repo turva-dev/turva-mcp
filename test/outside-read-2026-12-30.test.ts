@@ -6,7 +6,8 @@ import { ctx } from "../test-support/context.ts";
 
 // The outside read of 2026-12-30. K1: get_contact gives the legal page's sentence on the copies that outlast the thirty days. K10:
 // search_pages states the word rule in the order in which the site applies it. Its error message is read in tek1083-search-pages.test.ts.
-// K4: every price of turva.dev excludes VAT, and no boolean or sentence of this server says the opposite.
+// K4: every price of turva.dev excludes VAT. No boolean of this server says the opposite, and its sentences on the tax are compared with
+// a pinned list.
 
 type Env = Parameters<typeof worker.fetch>[1];
 const META = {
@@ -30,40 +31,50 @@ test("K1: get_contact follows the thirty-day deletion sentence with the one on t
   assert.ok(answer.content[0].text.includes(want), "the text form of the answer too");
 });
 
-/** The sentences of a source that hold the word VAT: each line but a line comment, cut at sentence ends, escaped newlines, double quotes and tags. */
+/** Every distinct piece of a source that speaks of the tax: each line but a line comment, inline tags taken out, cut at sentence ends,
+ * escaped newlines, double quotes and the other tags. A piece speaks of the tax when it has the word in any letter case, a figure with a
+ * % sign beside "Finnish" or "rate", or a figure with the word percent beside both. Two things get past it: a sentence with none of
+ * these, and one whose cut leaves only approved pieces. */
 function vatSentences(src: string): string[] {
-  return src.split(/\r?\n/).filter((line) => !/^\s*\/\//.test(line))
-    .flatMap((line) => line.split(/(?<=[.!?])(?<!(?:incl|excl|inc)\.)\s+|\\n|"|<[^>]*>/i)).filter((s) => /\bVAT\b/.test(s));
+  const pieces = src.split(/\r?\n/).filter((line) => !/^\s*\/\//.test(line))
+    .flatMap((line) => line.replace(/<\/?(?:a|strong|em|b|i|span|code|abbr|sup|sub|small|nobr|mark)(?=[\s/>])[^>]*>/gi, "")
+      .split(/(?<=[.!?])(?<!(?:incl|excl|inc)\.)\s+|\\n|"|<[^>]*>/i))
+    .map((s) => s.trim())
+    .filter((s) => /\b(?:vat|tax|taxes|alv)\b|arvonlis/i.test(s) || (/\d\s?%/.test(s) && /\b(?:Finnish|rate)\b/i.test(s)) || (/\d\s?per\s?cent\b/i.test(s) && /\bFinnish\b/i.test(s) && /\brate\b/i.test(s)));
+  return [...new Set(pieces)].sort();
 }
-/** What keeps VAT out of a price ("plus VAT", "exclude 25,5% VAT", "VAT not included"), and VAT IDs and company names in Inc., which are no price. In "4,300, inc. VAT" the word is no company name. */
-const LEFT_OUT = /(?:\b(?:exclud\w*|excl\.|ex|plus|without|before|no|subject\s+to)|\+)\s+(?:(?:the|any|Finnish|\d+(?:[.,]\d+)?\s?%)\s+)*VAT\b|\bVAT\s+is\s+(?:added|excluded)\b|(?:\bnot|n['’]t|\bnever)\s+includ\w*|, Inc\.(?!\s*(?:(?:the|any|Finnish|\d+(?:[.,]\d+)?\s?%)\s+)*VAT)|\bVAT ID\b/gi;
-/** An include-word at most eight words before VAT, "included", "inclusive" or "incl" at most eight words after it, or "with" at most three words before it. */
-const TAKEN_IN = /\b(?:includ\w*|inclusive|incl|inc)\b\W*(?:\S+\s+){0,8}\(?VAT\b|\bVAT\b\W*(?:\S+\s+){0,8}(?:included|inclusive|incl)\b|\bwith\s+(?:\S+\s+){0,3}VAT\b/i;
-const saysIncluded = (sentence: string) => TAKEN_IN.test(sentence.replace(LEFT_OUT, ""));
+// Every sentence of the source on the tax, as approved. A new or changed one fails here until it is added to this list on purpose.
+const VAT_SENTENCES: string[] = [
+  "25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland.",
+  "All prices exclude VAT.",
+  "EUR, VAT not included, or on request.",
+  "False means every price excludes VAT.",
+  "For monthly advisory, that fee is the fees paid in the twelve months before the claim, excluding VAT.",
+  "Liability is limited to the fee for the engagement excluding VAT, including any add-on bought with it, as one aggregate limit for the whole engagement.",
+  "Listed prices exclude VAT and are valid until 2027-06-30.",
+  "Looking up a Business ID there, a foreign register ID in that country's open register or a VAT ID in the EU's VIES service sends that ID to the public register or service.",
+  "Price in EUR, VAT not included.",
+  "Prices exclude VAT.",
+  "The Finnish Patent and Registration Office is responsible for its technical maintenance and development, and that Office and the Tax Administration can make entries in it.",
+  "The VAT identification number of the business.",
+  "The VAT treatment by customer type, the services quoted per engagement and the rule for the add-ons.",
+  "The audit, advisory and implementation have fixed list prices in EUR, VAT not included: 25,5% for Finnish customers, reverse charge for business customers in another EU member state with a valid VAT ID, no Finnish VAT for customers outside the EU, because the place of supply is outside Finland.",
+  "Whether the prices include VAT."
+];
 /** The values of the VAT booleans of a parsed answer, at any depth. */
 function vatBooleans(value: unknown): unknown[] {
   if (!value || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([key, child]) => [...(/^vat_?included$/i.test(key) ? [child] : []), ...vatBooleans(child)]);
 }
 
-test("K4: the services answer and the server card say that prices exclude VAT, and no sentence says that they include it", async () => {
+test("K4: the services answer and the server card say that prices exclude VAT, and the sentences on the tax are the approved ones", async () => {
   const answer = await rpc("tools/call", { name: "get_services", arguments: {} });
   assert.deepEqual(vatBooleans(answer.structuredContent), [false]);
   const card = await worker.fetch(new Request("https://mcp.turva.dev/mcp/server-card"), {} as Env, ctx);
   assert.equal(card.status, 200);
   assert.deepEqual(vatBooleans(await card.json()), [false]);
   const src = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
-  const found = (list: string[]) => list.filter((s) => vatSentences(s).some(saysIncluded));
-  const wrong = ["Prices include VAT.", "Fees including VAT.", "VAT included.", "incl. VAT", "inc VAT", "Including 25,5% VAT.", "incl. 25.5 % Finnish VAT", "includes the VAT", "VAT-inclusive", "VAT of 25,5% is included.",
-    "Prices include Finnish 25,5% VAT.", "(VAT 25,5% included)", "with 25,5% VAT", "Prices include travel and VAT.", "VAT at the Finnish rate of 25,5% is included.", "€4,300 plus support including VAT.", "€4,300, inc. VAT.", "Prices are in EUR, inc. 25,5% VAT.", "€4,300, inc. Finnish VAT.", "€4,300, inc. the 25,5% VAT."];
-  const right = ["VAT not included.", "Prices do not include VAT.", "with a valid VAT ID", "excluding VAT, including any add-on bought with it", "€4,300 plus VAT, including one re-scan.",
-    "The audit is €4,300 plus VAT and includes one re-scan.", "Card payments go through Stripe, Inc. and prices exclude VAT.", "Prices exclude 25,5% VAT, with one re-scan included.", "The price includes one re-scan, and VAT is added on the invoice.",
-    "€4,300 + VAT, one re-scan included.", "Prices are subject to VAT, and one re-scan is included.", "Our prices don't include VAT.", "Prices never include VAT."];
-  assert.deepEqual(found(wrong), wrong, "the reading finds each form that puts VAT into the price");
-  assert.deepEqual(found(right), [], "and leaves the sentences that keep it out");
-  // The one hit is the description of the field itself.
-  assert.deepEqual(vatSentences(src).filter(saysIncluded), ["Whether the prices include VAT."]);
-  assert.ok(src.includes("Whether the prices include VAT. False means every price excludes VAT."));
+  assert.deepEqual(vatSentences(src), VAT_SENTENCES);
 });
 
 test("K10: search_pages says in its parameter and its description that the ends of a word are cut before its length counts", async () => {
@@ -74,7 +85,7 @@ test("K10: search_pages says in its parameter and its description that the ends 
 });
 
 // Added 2026-12-31 (Tek-1120, Tek-1122): get_contact's sentences on a deleted repository and on the sessions that Anthropic keeps, its field
-// descriptions, each percentage in a sentence about VAT, and the list prices of the services catalogue against those of the server card and of its description.
+// descriptions, and the list prices of the services catalogue against those of the server card and of its description.
 test("get_contact: the outreach records say that a deleted repository can be restored, and three field descriptions say what the field holds", async () => {
   const { privacy } = (await rpc("tools/call", { name: "get_contact", arguments: {} })).structuredContent;
   assert.ok(privacy.outreach_records.some((p: string) => p.endsWith("from turva.dev's backups within 16 weeks after that. A deleted repository can be restored for 90 days.")));
@@ -88,13 +99,6 @@ test("get_contact: the outreach records say that a deleted repository can be res
   assert.match(fields.outreach_records.description, /a company researched for outreach/);
   assert.match(privacy.cookies.join(" "), /This site sets no cookies of its own\./);
   for (const name of ["overview", "cookies"]) assert.doesNotMatch(fields[name].description, /\bsets\b/, name);
-});
-
-test("VAT: every percentage in a sentence about VAT is 25,5", () => {
-  const src = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
-  const rates = [...vatSentences(src).flatMap((s) => [...s.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:%|per ?cent\b)/g)]), ...src.matchAll(/(\d+(?:[.,]\d+)?)\s?% for Finnish customers/g)].map((m) => m[1]);
-  assert.ok(rates.length >= 2, "the source writes the rate (saw " + rates.length + ")");
-  assert.deepEqual([...new Set(rates)], ["25,5"]);
 });
 
 test("the services catalogue gives the prices of the server card, service by service", async () => {
