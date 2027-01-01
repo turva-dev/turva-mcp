@@ -341,7 +341,8 @@ test("M13: the audit service states the two-target limit and the terms and priva
     // 2026-12-31 (Tek-1120): the Outreach records section says that a deleted repository can be restored for 90 days.
     // 2026-12-31 (Tek-1122): the same section says how long Anthropic keeps the sessions of the Claude app.
     // 2026-12-31 (Tek-1125): the restore point of an overlapping engagement is removed within thirty days of that engagement closing.
-    assert.match(text, /\*\*Privacy last updated:\*\* 2026-12-31/);
+    // 2027-01-01 (Tek-1059): the server-log section says that the old private repository is deleted.
+    assert.match(text, /\*\*Privacy last updated:\*\* 2027-01-01/);
   }
 });
 

@@ -89,6 +89,8 @@ test("K10: search_pages says in its parameter and its description that the ends 
 test("get_contact: the outreach records say that a deleted repository can be restored, and three field descriptions say what the field holds", async () => {
   const { privacy } = (await rpc("tools/call", { name: "get_contact", arguments: {} })).structuredContent;
   assert.ok(privacy.outreach_records.some((p: string) => p.endsWith("from turva.dev's backups within 16 weeks after that. A deleted repository can be restored for 90 days.")));
+  // 2027-01-01 (Tek-1059): the server logs say that the old private repository is deleted, with the same words as the legal page.
+  assert.ok(privacy.server_logs.some((p: string) => p.includes("On 1 January 2027 turva.dev moved to a repository without those addresses and deleted the old one. A deleted repository can be restored for 90 days.")));
   // Tek-1122: how long Anthropic keeps the sessions of the outreach, and the exceptions, in one paragraph.
   assert.ok(privacy.outreach_records.some((p: string) => p.startsWith("Within the Claude app, turva.dev does this work in Claude Code.") && p.includes("a retention period of 30 days")
     && p.includes("a deleted conversation leaves Anthropic's back-end storage systems within 30 days. If Anthropic's systems flag a chat or session as violating its Usage Policy, inputs and outputs are kept for up to two years, and their trust and safety classification scores for up to seven years.") && p.endsWith("as necessary to combat violations of its Usage Policy.")));

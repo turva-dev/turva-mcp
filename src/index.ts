@@ -229,7 +229,7 @@ export const SERVICES = {
     // to engagements started on or after the Terms date. The page's list is one block, so it is one string with its line break.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-31",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2027-01-01",
     ],
   },
   sample_report: {
@@ -418,7 +418,7 @@ export const CONTACT = {
       "Cloudflare records standard request logs, including IP address, user agent, requested path and query string. The site's own Worker logs are kept for at most seven days, the longest retention Cloudflare offers for them.",
       "The site search sends only your search text to Cloudflare AI Search. Cloudflare can reuse an answer to near-identical text for up to one hour.",
       "When turva.dev analyzes a traffic spike, it reads the addresses behind it from Cloudflare's analytics. On the Pro plan this site uses, Cloudflare's security analytics documentation gives up to 31 days of both security analytics and security events. The site's rate limits count requests per IP address (the /64 prefix for IPv6) inside Cloudflare, and turva.dev does not store those counts. The analysis it saves keeps the network operator and the request counts without the addresses.",
-      "Analyses saved before 25 September 2026 also held addresses, which were removed from them that day. Earlier versions of those files, and of notes that quoted addresses from them, are still in the version history of turva.dev's private GitHub repository. By 15 January 2027 turva.dev will move to a repository without them and delete the old one. A deleted repository can be restored for 90 days. turva.dev's backups drop the earlier versions within 16 weeks of the deletion.",
+      "Analyses saved before 25 September 2026 also held addresses, which were removed from them that day. Earlier versions of those files, and of notes that quoted addresses from them, stayed in the version history of turva.dev's private GitHub repository. On 1 January 2027 turva.dev moved to a repository without those addresses and deleted the old one. A deleted repository can be restored for 90 days. turva.dev's backups drop the earlier versions within 16 weeks of the deletion.",
       "Cloudflare's own processing follows its privacy policy.",
       "The llms.txt validator fetches up to two documents from the site you name, with new requests that leave out your request's headers. When that site is not on Cloudflare, the Worker can set CF-Connecting-IP, and X-Real-IP is stripped by default, as Cloudflare's HTTP headers documentation says. The validator sets both to the fixed address 2a06:98c0:3600::103, which that documentation names for a Worker's requests to another Cloudflare zone.",
       "On 22 October 2026 turva.dev measured the validator's two requests to one test site outside Cloudflare, as that site recorded them. Both carried the fixed address in CF-Connecting-IP. Neither carried X-Real-IP or X-Forwarded-For, and no header held the tester's IP address. The connection came from a Cloudflare address.",
@@ -512,7 +512,7 @@ export const CONTACT = {
     // Added 2026-11-22 (outside read P6): the same ## Updates section as contract_terms.updates, which dates the privacy sections.
     updates: [
       "The terms apply to engagements started on or after the Terms date below, and the privacy sections from the Privacy date below.",
-      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2026-12-31",
+      "- **Terms last updated:** 2026-12-22\n- **Privacy last updated:** 2027-01-01",
     ],
   },
 } as const;
@@ -1223,7 +1223,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.8",
+  version: "1.17.9",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [
