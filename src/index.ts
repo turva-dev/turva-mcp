@@ -272,7 +272,7 @@ export const SERVICES = {
 
 export const AGENT_READINESS = {
   domain: "turva.dev",
-  measured_at: "2026-12-08",
+  measured_at: "2027-01-01",
   // Corrected 2026-09-28 (32/T1-01): "Always verify against the live links below" was an
   // imperative addressed to the caller; this states the fact instead.
   // Corrected 2026-09-28 (V08-N01, 3rd round): "the live links below carry the current
@@ -283,7 +283,7 @@ export const AGENT_READINESS = {
     {
       provider: "isitagentready.com",
       result: "100/100, Level 5 (Agent-Native)",
-      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score. The page also shows several checks across two other categories as optional rows that stay out of the score. In the recorded reading every check of the page's default run passes, optional rows and commerce included. Cloudflare runs the scanner and also hosts this site, and scanner results can change. I publish the scanner API's raw response, unedited, at https://turva.dev/evidence/isitagentready-turva-dev-2026-12-08.json.",
+      note: "isitagentready.com is Cloudflare's agent-readiness scanner. The reading is the scanner's, not turva.dev's, and it can be re-run by anyone. On the scanner's own page, commerce is shown for information and does not count toward the score. The page also shows several checks across two other categories as optional rows that stay out of the score. In the recorded reading every check of the page's default run passes, optional rows and commerce included. Cloudflare runs the scanner and also hosts this site, and scanner results can change. I publish the scanner API's raw response, unedited, at https://turva.dev/evidence/isitagentready-turva-dev-2027-01-01.json.",
       categories: {
         discoverability: "100/100",
         content: "100/100",
@@ -298,12 +298,12 @@ export const AGENT_READINESS = {
 
 export const SECURITY_EVIDENCE = {
   domain: "turva.dev",
-  measured_at: "2026-12-08",
+  measured_at: "2027-01-01",
   scans: [
     {
       provider: "Hardenize",
       result: "24/24 categories passed",
-      measured_at: "2026-12-08",
+      measured_at: "2027-01-01",
       url: "https://www.hardenize.com/report/turva.dev",
     },
     {
@@ -312,7 +312,7 @@ export const SECURITY_EVIDENCE = {
       scale: "0-100",
       note: "IPv6, DNSSEC and RPKI pass in full. The single deduction is one HTTPS sub-test, the hash function for key exchange.",
       // V4: the tool description promises each scan its date; both Internet.nl tests were read on the top-level date.
-      measured_at: "2026-12-08",
+      measured_at: "2027-01-01",
       url: "https://internet.nl/site/turva.dev/",
     },
     {
@@ -320,7 +320,7 @@ export const SECURITY_EVIDENCE = {
       score: 90,
       scale: "0-100",
       note: "DNSSEC, DMARC with DKIM and SPF, STARTTLS with DANE, and RPKI pass in full. The deduction is IPv6: the receiving mail servers, which the mail provider operates, publish no IPv6 address.",
-      measured_at: "2026-12-08",
+      measured_at: "2027-01-01",
       url: "https://internet.nl/mail/turva.dev/",
     },
   ],
@@ -1223,7 +1223,7 @@ export async function searchSitePages(site: SiteBinding | undefined, query: stri
 const SERVER_INFO = {
   name: "turva-mcp",
   title: "turva.dev",
-  version: "1.17.9",
+  version: "1.17.10",
   description: "Public read-only MCP server for turva.dev. Exposes the service catalog (audit, advisory, implementation, MCP server security test, agent operations, MCP server design) with prices or quote-on-request terms, the fixed €499 correction add-on sold only with the audit, the active security testing add-on to the audit quoted on request, agent-readiness and web and email security scan evidence for its own domain, engagement principles: async-only, no calls and no calendar links, the contact and privacy details, the page index, the site search and the markdown of pages on turva.dev. Prices exclude VAT. No authentication, no write operations.",
   websiteUrl: "https://turva.dev/",
   icons: [

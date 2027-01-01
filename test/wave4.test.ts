@@ -45,7 +45,7 @@ test("SK15: the audit deliverable gives every finding a fix instruction and the 
 
 // Outside read 2026-12-07, SK16: the README named five test files when there were six.
 test("SK16: the README names every test file under test/", () => {
-  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../docs/reference.md", import.meta.url), "utf8");
   const line = readme.split("\n").find((l) => l.includes("which discovers the test files itself")) || "";
   const files = readdirSync(new URL("./", import.meta.url)).filter((f) => f.endsWith(".test.ts")).sort();
   assert.ok(files.length >= 6, `test files read: ${files.length}`);

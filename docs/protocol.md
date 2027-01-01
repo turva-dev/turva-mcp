@@ -1,6 +1,6 @@
 # Protocol rules and error codes
 
-This page holds the status codes, error codes and header checks of the turva-mcp Worker in detail. The [README](../README.md#protocol-and-implementation) keeps the short form.
+This page holds the status codes, error codes and header checks of the turva-mcp Worker in detail. The [reference](reference.md#protocol-and-implementation) has the short form.
 
 A request is on the current lane only when `MCP-Protocol-Version` is exactly `2026-07-28`. A request without that header, with an older revision or with an unknown version is on the legacy lane for the error code and the `id`. A refusal at the transport layer, such as an oversized body, a disallowed `Origin`, a body that is not declared as JSON or a method the endpoint does not serve, carries error `-32600` on the current lane and `-32000` on the legacy lane. On the current lane an error carries the request's `id` only when it is a string or a safe integer and otherwise leaves the field out, while on the legacy lane the Worker's own errors carry `id: null` in that case. A request with an unknown version that passes the Worker's own validation is refused with `400`, except an `initialize` whose header version sorts before `2026-07-28` as a string, which the SDK answers without checking the header.
 

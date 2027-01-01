@@ -9,8 +9,8 @@
 
 ## Open advisories
 
-None in the runtime tree. Checked 2026-12-31: `npm audit --omit=dev` reported 0
-vulnerabilities, and `npm audit` over the whole tree reported 0 too. Until that day
+None in the runtime tree. Checked 2027-01-01: `npm audit --omit=dev` reported 0
+vulnerabilities, and `npm audit` over the whole tree reported 0 too. Until 2026-12-31
 the lockfile held `ws` 8.23.1, which `miniflare` pulls in through wrangler. Four
 advisories cover that version: GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, fixed in
 8.23.2, and GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525, fixed in 8.23.4. All four

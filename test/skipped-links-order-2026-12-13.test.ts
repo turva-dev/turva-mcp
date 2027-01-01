@@ -27,7 +27,7 @@ test("skipped_links: the description in src/index.ts and the README name that or
   const source = read("../src/index.ts");
   const match = /skipped_links: z\.number\(\)\.describe\("((?:[^"\\]|\\.)*)"\)/.exec(source);
   assert.ok(match, "the skipped_links description is in src/index.ts");
-  const readme = read("../README.md");
+  const readme = (read("../README.md") + "\n" + read("../docs/reference.md"));
   const line = readme.split(/\r?\n/).find((l) => l.startsWith("- `get_page_index` reads `/llms.txt`"));
   assert.ok(line, "the README get_page_index line exists");
   for (const [label, text] of [["src/index.ts", match![1]!], ["README", line!]] as const) {

@@ -1240,7 +1240,7 @@ test("P27: deployment and repository hygiene: no preview URLs, a named rate-limi
     assert.ok(ignored.includes(pattern), ".gitignore lists " + pattern);
   }
   // The deploy steps tell the reader to install from the lockfile.
-  const readme = read("../README.md");
+  const readme = (read("../README.md") + "\n" + read("../docs/reference.md"));
   const deploy = readme.slice(readme.indexOf("## Deploy your own copy"), readme.indexOf("## Maintainer"));
   assert.ok(deploy.includes("npm ci"), "the deploy-your-own-copy steps say to run npm ci");
 });
@@ -2104,7 +2104,7 @@ function dependencyClaimProblem(readme: string, source: string, lock: { packages
   return null;
 }
 test("Tek-1011 K9 and K9b: the README and the source comment say what the lockfile and the catalogue say", () => {
-  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../docs/reference.md", import.meta.url), "utf8");
   const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   assert.equal(dependencyClaimProblem(readme, source, lock), null);
@@ -2150,7 +2150,7 @@ function exactPeerProblem(lock: Parameters<typeof dependencyClaimProblem>[2]): s
   return null;
 }
 test("Tek-1097: the README and dependabot.yml treat each MCP peer of agents as the lockfile does", () => {
-  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../docs/reference.md", import.meta.url), "utf8");
   const dependabot = readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   assert.equal(peerHoldProblem(readme, dependabot, lock), null);

@@ -47,7 +47,7 @@ function constantOf(name: string): number {
 
 // 2026-12-23: the excerpt in the README had stayed behind get_contact, and the summary of the audit did not name its manual review.
 test("the README's excerpt of get_contact says what the tool answers", () => {
-  const block = /```json\n(\{\s*"email"[\s\S]*?\n\})\n```/.exec(read("../README.md").replace(/\r\n/g, "\n"));
+  const block = /```json\n(\{\s*"email"[\s\S]*?\n\})\n```/.exec((read("../README.md") + "\n" + read("../docs/reference.md")).replace(/\r\n/g, "\n"));
   assert.ok(block, "the README shows an excerpt");
   const excerpt = Object.entries(JSON.parse(block![1]));
   assert.ok(excerpt.length > 3);
@@ -128,7 +128,7 @@ test("K23 R30: the get_page_index description and the README name only the line 
   for (const phrase of [/bullet list item/, /\[text\]\(address\)/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/, /Agent endpoints section is skipped whole/, /not listed or counted/]) {
     assert.match(description, phrase, String(phrase));
   }
-  const readme = read("../README.md");
+  const readme = (read("../README.md") + "\n" + read("../docs/reference.md"));
   const line = readme.split(/\r?\n/).find((l) => l.startsWith("- `get_page_index` reads `/llms.txt`"))!;
   for (const phrase of [/bullet list item/, /no space or parenthesis/, /numbered list item/, /link with a title/, /reference-style link/, /Agent endpoints section is skipped whole/]) {
     assert.match(line, phrase, "README: " + String(phrase));
@@ -157,7 +157,7 @@ test("K23 R27: the README CI sentence names the install command ci.yml runs", ()
   const ci = read("../.github/workflows/ci.yml");
   const run = /^\s*- run: (npm ci[^\r\n]*)$/m.exec(ci)?.[1];
   assert.equal(run, "npm ci --ignore-scripts");
-  assert.ok(read("../README.md").includes("The job runs `" + run + "`, then"), "README names the same command");
+  assert.ok((read("../README.md") + "\n" + read("../docs/reference.md")).includes("The job runs `" + run + "`, then"), "README names the same command");
 });
 
 test("K23 R28: no other test file names tools/verify.mjs, which does not exist in the worker repository", () => {

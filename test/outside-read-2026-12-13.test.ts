@@ -35,7 +35,7 @@ test("S/n23, U/n49: the description and the README carry the same-line condition
   const source = read("../src/index.ts");
   const match = /skipped_links: z\.number\(\)\.describe\("((?:[^"\\]|\\.)*)"\)/.exec(source);
   assert.ok(match, "the skipped_links description is in src/index.ts");
-  const line = read("../README.md").split(/\r?\n/).find((l) => l.startsWith("- `get_page_index` reads `/llms.txt`"));
+  const line = (read("../README.md") + "\n" + read("../docs/reference.md")).split(/\r?\n/).find((l) => l.startsWith("- `get_page_index` reads `/llms.txt`"));
   assert.ok(line, "the README get_page_index line exists");
   const sentence = "a link with a title after its address, no nested square brackets in its text and no other link on the same line";
   assert.ok(match![1]!.includes(sentence), "src/index.ts carries the condition");

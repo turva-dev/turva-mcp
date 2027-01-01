@@ -11,7 +11,10 @@ import { ctx } from "../test-support/context.ts";
 // controls run on every test run, in the same test as the live check.
 
 const read = (rel: string) => readFileSync(new URL("../" + rel, import.meta.url), "utf8");
-const README = read("README.md");
+const SHORT = read("README.md");
+const REFERENCE = read("docs/reference.md");
+// The README holds the short version and docs/reference.md the full text (2027-01-01), so the two are read together.
+const README = SHORT + "\n" + REFERENCE;
 const SECURITY = read("SECURITY.md");
 const WRANGLER = read("wrangler.jsonc");
 
@@ -85,11 +88,12 @@ test("K2: the README tool table lists exactly the registered tools, in order, wi
   const data = text.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
   const registered = (JSON.parse(data.at(-1) ?? text).result.tools as { name: string }[]).map((t) => t.name);
   assert.equal(registered.length, 8);
-  assert.equal(toolTableProblem(README, registered), null);
-  const rows = README.split(/\r?\n/).filter((l) => /^\| `(?:get|search)_[a-z_]+` \|/.test(l));
-  assert.notEqual(toolTableProblem(README.replace(rows[0], ""), registered), null, "a dropped row fails");
-  assert.notEqual(toolTableProblem(README.replace("`get_principles`", "`get_principle`"), registered), null, "a renamed tool fails");
-  assert.notEqual(toolTableProblem(README.replace("Eight read-only tools", "Seven read-only tools"), registered), null, "a wrong count fails");
+  assert.equal(toolTableProblem(SHORT, registered), null, "README");
+  assert.equal(toolTableProblem(REFERENCE, registered), null, "docs/reference.md");
+  const rows = SHORT.split(/\r?\n/).filter((l) => /^\| `(?:get|search)_[a-z_]+` \|/.test(l));
+  assert.notEqual(toolTableProblem(SHORT.replace(rows[0], ""), registered), null, "a dropped row fails");
+  assert.notEqual(toolTableProblem(SHORT.replace("`get_principles`", "`get_principle`"), registered), null, "a renamed tool fails");
+  assert.notEqual(toolTableProblem(SHORT.replace("Eight read-only tools", "Seven read-only tools"), registered), null, "a wrong count fails");
 });
 
 // ---- README: header rules, Accept rules, notifications -----------------------------------
