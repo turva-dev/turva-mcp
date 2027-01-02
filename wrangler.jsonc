@@ -33,8 +33,9 @@
     {
       // get_page, get_page_index and search_pages together: their calls reach turva.dev with one constant client address, so
       // all callers share turva-worker's site bucket (100 per 60 seconds, namespace 1001). This
-      // binding holds each caller to 25 per 60 seconds, a quarter of that bucket, so one caller
-      // cannot spend it. Own namespace_id, never 1001 or 2001, for the reason given above.
+      // binding holds each caller to 25 per 60 seconds, a quarter of that bucket, so one IPv4
+      // address or one IPv6 /64 prefix cannot spend it alone. Own namespace_id, never 1001 or
+      // 2001, for the reason given above.
       // GET_PAGE_LIMIT in src/index.ts carries the same two numbers.
       "name": "GET_PAGE_LIMITER",
       "namespace_id": "2002",

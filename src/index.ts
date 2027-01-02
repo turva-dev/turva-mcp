@@ -772,13 +772,13 @@ const READ_ONLY = {
 // The site Worker rate-limits by CF-Connecting-IP. Every get_page call whose path pageUrlFor accepts, on a deployment
 // that has the SITE binding, reaches the site and carries the same constant address from
 // the documentation range of RFC 3849, so all calls share one bucket there (100 per 60 seconds, namespace 1001 in
-// turva-worker's wrangler.jsonc) and no visitor's address leaves this Worker. To keep one caller from spending that
+// turva-worker's wrangler.jsonc) and no visitor's address leaves this Worker. To keep one client address from spending that
 // bucket, each caller is first held to GET_PAGE_LIMIT calls per window by the GET_PAGE_LIMITER binding, keyed like
-// RATE_LIMITER, so a single caller stays well under the shared bucket. get_page_index and search_pages reach the same
+// RATE_LIMITER: a caller is one IPv4 address or one IPv6 /64 prefix, and each stays well under the shared bucket. get_page_index and search_pages reach the same
 // bucket, so they draw on the same per-caller budget as get_page, under the same key (Strix deep run 2026-12-21,
 // Tek-1054): before that a caller could spend the shared bucket alone through get_page_index. The billed AI Search queries have
 // a rate limit of their own in the site Worker, which counts these searches together with the site's own. The shared bucket can still run out under
-// many callers at once, and the tool then reports the site's 429 as an error with its status. If the runtime
+// calls from several addresses or prefixes at once, and the tool then reports the site's 429 as an error with its status. If the runtime
 // replaces or drops the header on a service binding, the site falls back to its own no-ip bucket, which has the
 // same effect.
 export interface SiteBinding {
@@ -790,8 +790,8 @@ const SITE_CLIENT_ADDRESS = "2001:db8::7475";
 const PAGE_PATH_MAX_LENGTH = 512;
 const PAGE_BODY_MAX_BYTES = 262_144;
 const PAGE_TIMEOUT_MS = 8_000;
-// Per-caller get_page quota. The shared site bucket holds 100 per 60 seconds, so a quarter of it per caller means one
-// caller cannot spend it alone. wrangler.jsonc declares the same two numbers and protocol.test.ts compares them.
+// Per-caller get_page quota. The shared site bucket holds 100 per 60 seconds, and a quarter of it per caller means that one
+// IPv4 address or one IPv6 /64 prefix cannot spend it alone. wrangler.jsonc declares the same two numbers and ratelimit.test.ts compares them.
 export const GET_PAGE_LIMIT = { requests: 25, windowSeconds: 60 } as const;
 
 // True when the call may go on. Fail open like RATE_LIMITER: a missing binding or a binding error lets the call
